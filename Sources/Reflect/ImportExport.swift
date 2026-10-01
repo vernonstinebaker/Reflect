@@ -31,6 +31,7 @@ public enum ExportService {
 
     /// Markdown ZIP of the graph folder via `/usr/bin/ditto` (zero dependencies).
     public static func exportZip(store: GraphStore, to destination: URL) throws {
+        #if os(macOS)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         process.arguments = [
@@ -47,6 +48,9 @@ public enum ExportService {
             let stderr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
             throw ExportServiceError.exportFailed(stderr)
         }
+        #else
+        throw ExportServiceError.exportFailed("ZIP export requires macOS")
+        #endif
     }
 }
 
@@ -111,6 +115,7 @@ public enum ImportService {
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: staging) }
 
+        #if os(macOS)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
         process.arguments = ["-x", "-k", zip.path, staging.path]
@@ -121,6 +126,9 @@ public enum ImportService {
         guard process.terminationStatus == 0 else {
             throw ExportServiceError.exportFailed("ditto extraction failed")
         }
+        #else
+        throw ExportServiceError.exportFailed("ZIP import requires macOS")
+        #endif
 
         // The archive may contain the graph folder itself or its contents.
         let entries = (try? FileManager.default.contentsOfDirectory(

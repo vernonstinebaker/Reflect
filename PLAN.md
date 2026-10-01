@@ -393,7 +393,15 @@ itself shipped in Phase 11.)
 **Deliverables**: `ReflectMobile` app target (xcodeproj), adaptive `Scene` (navigationSplitView on
 iPad, TabView on iPhone), iCloud graph folder picker, mobile settings subset.
 **Reference anchors**: `apps/desktop/src/mobile/*` (shell, tab bar, daily capture), `docs/reflect-v1-mobile-overview.md`.
-**Status**: 🔲
+**Status**: ✅ Done (build + smoke). ReflectiOS framework target + ReflectMobile app target
+(iPhone/iPad, iOS 27) added to the xcodeproj; frameworks are static (MACH_O_TYPE staticlib) so
+both apps self-contain the library — this also fixed a latent macOS defect (the app never
+embedded the dynamic framework). MobileApp.swift: TabView shell (Daily/Notes/Tasks/Search/
+Settings), list-push editor on iPhone, split list+editor on iPad, mobile settings-lite;
+macOS-only bits (NSOpenPanel attach, audio recorder UI) platform-gated; Process/ditto (git sync,
+ZIP) throw descriptive errors on iOS. Verified: ReflectMobile builds and LAUNCHES on the
+iPhone 17 Pro simulator (screenshot-checked: daily view + tab bar); macOS app + 236 tests green.
+Deep links / share-in / capture receiver for iOS remain in Phase 28.
 
 ### Phase 27 — CLI (`reflect`)
 **Goal**: `reflect today | search | show` over the same graph (agents/scripts).
@@ -454,7 +462,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 23 — Dark mode + design fidelity | ✅ | 219 total | (this commit) |
 | 24 — Editor polish | ✅ | 230 total | (this commit) |
 | 25 — Calendar context (EventKit) | ✅ | 236 total | (this commit) |
-| 26 — iOS/iPadOS | 🔲 | — | — |
+| 26 — iOS/iPadOS | ✅ | 236 total | (this commit) |
 | 27 — CLI | 🔲 | — | — |
 | 28 — Deep links + capture | 🔲 | — | — |
 | 29 — Parity audit + release | 🔲 | — | — |
