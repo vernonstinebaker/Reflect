@@ -41,6 +41,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     appearanceSection
+                    calendarSection
                     graphSection
                     aiSection
                     apiKeySection
@@ -183,6 +184,33 @@ struct SettingsView: View {
     }
 
     @AppStorage("appearance") private var appearance = "system"
+    @State private var calendarSettings = CalendarSettingsStore()
+
+    private var calendarSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("CALENDAR")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+                .tracking(0.04)
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Show events on daily notes")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Toggle("", isOn: Binding(
+                        get: { calendarSettings.settings.enabled },
+                        set: { calendarSettings.settings = CalendarSettings(enabled: $0, calendarIDs: calendarSettings.settings.calendarIDs) }
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
+        }
+    }
 
     private var aiSection: some View {
         VStack(alignment: .leading, spacing: 12) {
