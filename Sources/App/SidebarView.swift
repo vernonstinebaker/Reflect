@@ -1,0 +1,240 @@
+import SwiftUI
+import Reflect
+
+struct SidebarView: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        VStack(spacing: 0) {
+            headerSection
+            viewModeSection
+            Divider()
+            notesSection
+            Divider()
+            tagsSection
+        }
+        .background(Theme.surfaceSunken)
+    }
+
+    private var headerSection: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "brain.head.profile")
+                .font(.title3)
+                .foregroundStyle(Theme.accent)
+            Text("Reflect")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            Spacer()
+            Button {
+                appState.showSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.textMuted)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+    }
+
+    private var viewModeSection: some View {
+        VStack(spacing: 2) {
+            sidebarItem(icon: "sun.max", label: "Daily", mode: .daily)
+            sidebarItem(icon: "doc.text", label: "All Notes", mode: .notes)
+            sidebarItem(icon: "point.3.connected.trianglepath.dotted", label: "Graph", mode: .graph)
+            sidebarItem(icon: "magnifyingglass", label: "Search", mode: .search)
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 4)
+    }
+
+    private var notesSection: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("NOTES")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+                    .tracking(0.04)
+                Spacer()
+                Button {
+                    appState.createNote()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.textMuted)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+
+            if appState.filteredNotes.isEmpty {
+                Text("No notes yet")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textMuted)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 12)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 1) {
+                        ForEach(appState.filteredNotes) { note in
+                            noteRow(note)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                }
+            }
+        }
+    }
+
+    private var tagsSection: some View {
+        VStack(spacing: 4) {
+            Text("TAGS")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+                .tracking(0.04)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+
+            if appState.allTags.isEmpty {
+                Text("No tags found")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(appState.allTags, id: \.self) { tag in
+                            tagPill(tag)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+        }
+    }
+
+    private func sidebarItem(icon: String, label: String, mode: AppState.ViewMode) -> some View {
+        Button {
+            appState.viewMode = mode
+            appState.selectedTag = nil
+            appState.searchQuery = ""
+            if mode == .daily {
+                appState.openDailyNote()
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 13))
+                    .frame(width: 18)
+                Text(label)
+                    .font(.system(size: 13, weight: .medium))
+                Spacer()
+            }
+            .foregroundStyle(appState.viewMode == mode ? Theme.text : Theme.textSecondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.radiusSm)
+                    .fill(appState.viewMode == mode ? Theme.accentSoft : .clear)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func noteRow(_ note: Note) -> some View {
+        Button {
+            appState.selectedNoteID = note.id
+            appState.viewMode = .notes
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(note.title)
+                        .font(.system(size: 13, weight: .medium))
+                        .lineLimit(1)
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Text(formattedDate(note.modifiedAt))
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textMuted)
+                }
+                if !note.content.isEmpty {
+                    Text(note.content.prefix(80))
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(2)
+                }
+                let tags = TagParser.parseAll(from: note.content)
+                if !tags.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(tags.prefix(3), id: \.self) { tag in
+                            Text("#\(tag)")
+                                .font(.system(size: 9, weight: .medium))
+                                .foregroundStyle(Theme.accentSoftText)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(
+                                    Capsule().fill(Theme.accentSoft)
+                                )
+                        }
+                        if tags.count > 3 {
+                            Text("+\(tags.count - 3)")
+                                .font(.system(size: 9))
+                                .foregroundStyle(Theme.textMuted)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.radiusSm)
+                    .fill(appState.selectedNoteID == note.id ? Theme.accentSoft : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func tagPill(_ tag: String) -> some View {
+        Button {
+            appState.selectedTag = appState.selectedTag == tag ? nil : tag
+            appState.viewMode = .notes
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "tag.fill")
+                    .font(.system(size: 9))
+                Text("#\(tag)")
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .foregroundStyle(appState.selectedTag == tag ? Theme.text : Theme.textSecondary)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                Capsule().fill(appState.selectedTag == tag ? Theme.accent : Theme.coolgray100)
+            )
+            .foregroundStyle(appState.selectedTag == tag ? Color.white : Theme.textSecondary)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func formattedDate(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            let formatter = DateFormatter()
+            formatter.timeStyle = .short
+            return formatter.string(from: date)
+        } else if calendar.isDateInYesterday(date) {
+            return "Yesterday"
+        } else {
+            let formatter = DateFormatter()
+            formatter.dateStyle = .medium
+            return formatter.string(from: date)
+        }
+    }
+}

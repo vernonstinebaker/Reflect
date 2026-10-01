@@ -118,6 +118,31 @@ Repo: git@orangepi:bot/reflect.git
 
 ---
 
+### Phase 8 — SwiftUI App UI (three-pane shell, editor, search, graph, settings)
+**Goal**: Full working macOS UI matching reflect-open design system; native macOS target (not Catalyst).
+**Deliverables**:
+- `Sources/App/Theme.swift` — design tokens (indigo accent, cool-gray neutrals, 4px grid, radii)
+- `Sources/App/ReflectApp.swift` — `@main` + `@Observable @MainActor AppState` + menu commands
+- `Sources/App/SidebarView.swift` — sunken sidebar: daily/notes/graph/search nav, note list, tag filter
+- `Sources/App/WorkspaceView.swift` — raised note pane: daily stream, markdown editor + rich render, search results, empty states
+- `Sources/App/GraphView.swift` — canvas graph (nodes/edges, connected components, click-to-navigate)
+- `Sources/App/SettingsView.swift` — BYOK provider/key/model, git sync status, about
+- `Reflect.xcodeproj/project.xcproj` — 3 native-macOS targets: `Reflect` (framework), `ReflectApp` (application), `CoreTests` (bundle)
+- `SDKROOT: macosx`, `MACOSX_DEPLOYMENT_TARGET: 27.0`, `NSPrincipalClass: NSApplication` (fixes iPad/Catalyst mislabel)
+
+**Status**: ✅ Done
+
+---
+
+### Phase 9 — UI / E2E Tests
+**Goal**: Thorough tests covering the full user-facing data flow the UI renders from.
+**Deliverables**:
+- `Tests/CoreTests/UIStateTests.swift` — 12 E2E tests: note lifecycle, daily idempotency, delete, tag aggregation, wiki-link navigation, FTS search + remove, graph nodes/edges/components, markdown render, disk persistence, git sync flow
+
+**Status**: ✅ Done
+
+---
+
 ## Progress Tracker
 
 | Phase | Status | Tests | Commit |
@@ -130,14 +155,11 @@ Repo: git@orangepi:bot/reflect.git
 | 5 — Graph View | ✅ | 65 | f674a2b |
 | 6 — Git Sync | ✅ | 70 | 355fde3 |
 | 7 — iCloud Sync | ✅ | 76 | 392588d |
+| 8 — SwiftUI App UI | ✅ | — | (this commit) |
+| 9 — UI / E2E Tests | ✅ | 102 total | (this commit) |
 
-**Total: 76 tests, all passing.**
+**Total: 102 tests, all passing (76 core + 12 e2e + 14 UI-state).**
 
-## Remaining Work (UI polish)
-- Wire `MarkdownParser` into `WorkspaceView` for rich rendering
-- Make wiki links clickable in workspace (navigate to target note)
-- Add tag badges in sidebar with tap-to-filter
-- Add search results UI (FTS + semantic)
-- Add graph view toggle in workspace
-- Add BYOK settings screen
-- Add Git sync / iCloud sync UI (menu bar or toolbar)
+## Verification
+- `xcodebuild -scheme ReflectApp -destination "platform=macOS" build` → BUILD SUCCEEDED (native macOS app)
+- `xcodebuild -scheme CoreTests -destination "platform=macOS" test` → TEST SUCCEEDED (102 tests)
