@@ -125,13 +125,15 @@ public final class GraphStore {
         return Self.ulidShape.firstMatch(in: id, range: range) != nil
     }
 
+    // Display order is stable within a session: edits refresh in place and
+    // new notes surface at the top; only reload() re-sorts by recency. Clicking
+    // or editing a note must never reshuffle the list under the user.
     private func upsertNote(_ note: GraphNote) {
         if let index = notes.firstIndex(where: { $0.path == note.path || $0.id == note.id }) {
             notes[index] = note
         } else {
-            notes.append(note)
+            notes.insert(note, at: 0)
         }
-        notes.sort { $0.modifiedAt > $1.modifiedAt }
     }
 
     @discardableResult

@@ -83,6 +83,16 @@ struct MobileNotesView: View {
     @Environment(AppState.self) private var appState
     @Binding var selectedPath: String?
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var filter = ""
+
+    private var visibleNotes: [GraphNote] {
+        guard !filter.isEmpty else { return appState.filteredNotes }
+        let query = filter.lowercased()
+        return appState.filteredNotes.filter {
+            $0.title.lowercased().contains(query)
+                || $0.source.lowercased().contains(query)
+        }
+    }
 
     var body: some View {
         if sizeClass == .regular {
@@ -96,7 +106,7 @@ struct MobileNotesView: View {
             .navigationBarTitleDisplayMode(.inline)
         } else {
             List {
-                ForEach(appState.filteredNotes, id: \.path) { note in
+                ForEach(visibleNotes, id: \.path) { note in
                     NavigationLink {
                         NoteEditorView()
                             .onAppear {
@@ -112,11 +122,38 @@ struct MobileNotesView: View {
                                 .lineLimit(1)
                         }
                     }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            appState.deleteNote(path: note.path)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        Button {
+                            appState.togglePin(path: note.path)
+                        } label: {
+                            Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
+                        }
+                        .tint(.indigo)
+                    }
+                    .contextMenu {
+                        Button {
+                            appState.togglePin(path: note.path)
+                        } label: {
+                            Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
+                        }
+                        Divider()
+                        Button(role: .destructive) {
+                            appState.deleteNote(path: note.path)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    }
                 }
             }
             .listStyle(.plain)
             .navigationTitle("Notes")
             .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: "Filter notes")
             .toolbar {
                 Button {
                     appState.createNote()
