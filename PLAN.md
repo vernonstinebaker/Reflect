@@ -220,9 +220,14 @@ scheduling write through the store and reindex.
 settings (replacing single-key `SettingsStore`), `ChatView` (⌘J toggle from ⌘K), `SelectionMenu`,
 `AIPromptsStore`, chat history store.
 **Reference anchors**: `core/src/ai/*` (`provider-catalog.ts`, `chat/*`, `selection-prompts.ts`,
-`transform-selection.ts`), `components/chat/*`, `settings/agents-section.tsx` (intent verified
-during implementation), README "Ask your notes" + "Private notes".
-**Status**: 🔲
+`transform-selection.ts`), `components/chat/*`, README "Ask your notes" + "Private notes".
+**Status**: ✅ Done (library + first UI pass). Provider catalog mirrors the reference model lists
+(openai/anthropic/google/openrouter/openai-compatible); chat clients encode per provider (Bearer
+vs x-api-key+version vs ?key=) with 401/429 surfacing; ChatContext assembles numbered citations
+and excludes `private:` notes; ChatHistory persists sessions; SelectionPrompts ship the reference
+default set with {{selection}} rendering + persistent custom prompts; ⌘J chat sheet with
+search/note context picker and citation chips. Deferred to Phase 24: true selection transforms in
+the editor (needs editor selection plumbing).
 
 ### Phase 17 — Audio memos
 **Goal**: Record audio, transcribe via configured provider, insert into the daily note.
@@ -405,7 +410,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 13 — Command palette | ✅ | 159 total | (this commit) |
 | 14 — Search + semantic (real) | ✅ | 168 total | (this commit) |
 | 15 — Tasks | ✅ | 175 total | (this commit) |
-| 16 — AI BYOK (chat, prompts, privacy) | 🔲 | — | — |
+| 16 — AI BYOK (chat, prompts, privacy) | ✅ | 188 total | (this commit) |
 | 17 — Audio memos | 🔲 | — | — |
 | 18 — Templates | 🔲 | — | — |
 | 19 — All Notes / pinned / trash / windows | 🔲 | — | — |

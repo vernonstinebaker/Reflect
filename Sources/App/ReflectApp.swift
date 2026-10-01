@@ -21,6 +21,8 @@ struct ReflectApp: App {
             CommandGroup(after: .newItem) {
                 Button("Command Palette…") { appState.showPalette = true }
                     .keyboardShortcut("k", modifiers: .command)
+                Button("Ask Your Notes…") { appState.showChat = true }
+                    .keyboardShortcut("j", modifiers: .command)
                 Button("Show Graph") { appState.viewMode = .graph }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
                 Button("Keyboard Shortcuts") { appState.showShortcuts = true }
@@ -72,6 +74,13 @@ struct ContentView: View {
             set: { appState.showShortcuts = $0 }
         )) {
             ShortcutsDialog()
+        }
+        .sheet(isPresented: Binding(
+            get: { appState.showChat },
+            set: { appState.showChat = $0 }
+        )) {
+            ChatView()
+                .environment(appState)
         }
         .overlay {
             if appState.showPalette {
