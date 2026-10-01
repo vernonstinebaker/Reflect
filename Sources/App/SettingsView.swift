@@ -9,6 +9,8 @@ struct SettingsView: View {
     @State private var settings = BYOKSettings()
     @State private var settingsStore = SettingsStore()
     @State private var gitStatus: String = ""
+    @State private var aiSettings = AIProviderSettings()
+    @State private var aiStore = AIProviderSettingsStore()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,6 +36,7 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     graphSection
+                    aiSection
                     apiKeySection
                     gitSection
                     aboutSection
@@ -45,6 +48,7 @@ struct SettingsView: View {
         .background(Theme.surface)
         .onAppear {
             settings = settingsStore.settings
+            aiSettings = aiStore.settings
             refreshGitStatus()
         }
     }
@@ -141,6 +145,74 @@ struct SettingsView: View {
                     .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.accent))
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var aiSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("AI PROVIDERS (BYOK)")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+                .tracking(0.04)
+
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Provider")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Picker("", selection: $aiSettings.providerID) {
+                        ForEach(AIProviderCatalog.all) { catalog in
+                            Text(catalog.label).tag(catalog.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 160)
+                }
+
+                HStack {
+                    Text("Model")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Picker("", selection: $aiSettings.model) {
+                        let catalog = AIProviderCatalog.catalog(for: aiSettings.providerID)
+                        ForEach(catalog?.models ?? []) { model in
+                            Text(model.label).tag(model.id)
+                        }
+                    }
+                    .labelsHidden()
+                    .frame(width: 200)
+                }
+
+                HStack {
+                    Text("API Key")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    SecureField("Provider API key", text: Binding(
+                        get: { aiSettings.keys[aiSettings.providerID] ?? "" },
+                        set: { aiSettings.keys[aiSettings.providerID] = $0 }
+                    ))
+                    .font(.system(size: 12, design: .monospaced))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 220)
+                }
+
+                Button {
+                    aiStore.settings = aiSettings
+                } label: {
+                    Text("Save AI Settings")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                        .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.accent))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
         }
     }
 
