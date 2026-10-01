@@ -325,7 +325,9 @@ section wired to panels.
   recents; switching swaps stores cleanly; per-graph settings (color) persist.
 **Deliverables**: `GraphRegistry`, graph switcher in sidebar footer + ⌘K commands, new-graph flow.
 **Reference anchors**: `components/graph-chooser.tsx`, `graph-footer.tsx`.
-**Status**: 🔲
+**Status**: ✅ Done. GraphRegistry persists graph folders (name, color, lastOpened) with recents
+ordering and injectable UserDefaults for tests; sidebar footer graph switcher lists recents +
+folder chooser; switching rewires stores, reindexes, and lands in today's note.
 
 ### Phase 23 — Design fidelity: dark mode + typography pass
 **Goal**: Match the reference design system in light **and** dark.
@@ -434,7 +436,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 19 — All Notes / pinned / trash / windows | ✅ | 203 total | (this commit) |
 | 20 — Sync (git + iCloud) | ✅ | 208 total | (this commit) |
 | 21 — Import / export / backups | ✅ | 212 total | (this commit) |
-| 22 — Multiple graphs | 🔲 | — | — |
+| 22 — Multiple graphs | ✅ | 215 total | (this commit) |
 | 23 — Dark mode + design fidelity | 🔲 | — | — |
 | 24 — Editor polish | 🔲 | — | — |
 | 25 — Calendar context (EventKit) | 🔲 | — | — |
