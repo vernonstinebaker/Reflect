@@ -1,0 +1,287 @@
+import Foundation
+
+public struct GraphNote: Sendable, Equatable, Identifiable {
+    public var path: String
+    public var id: String
+    public var title: String
+    public var source: String
+    public var aliases: [String]
+    public var isPrivate: Bool
+    public var pinned: PinState
+    public var isDaily: Bool
+    public var isTemplate: Bool
+    public var managed: Bool
+    public var modifiedAt: Date
+
+    public var displayTitle: String {
+        NoteSource.displayTitle(title)
+    }
+}
+
+public enum GraphStoreError: Error, Equatable {
+    case folderMissing(String)
+    case noteNotFound(path: String)
+    case writeFailed(String)
+}
+
+@MainActor
+@Observable
+public final class GraphStore {
+    public let folder: URL
+    public private(set) var notes: [GraphNote] = []
+
+    private static let ulidShape = try! NSRegularExpression(pattern: #"^[0-7][0-9a-hjkmnp-tv-z]{25}$"#)
+
+    public init(folder: URL) throws {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory),
+              isDirectory.boolValue else {
+            throw GraphStoreError.folderMissing(folder.path)
+        }
+        self.folder = folder
+        try reload()
+    }
+
+    public func note(path: String) -> GraphNote? {
+        notes.first { $0.path == path }
+    }
+
+    public func note(id: String) -> GraphNote? {
+        notes.first { $0.id == id }
+    }
+
+    public func reload() throws {
+        var loaded: [GraphNote] = []
+        let folderPath = folder.standardizedFileURL.resolvingSymlinksInPath().path
+        let enumerator = FileManager.default.enumerator(
+            at: folder,
+            includingPropertiesForKeys: [.contentModificationDateKey, .isDirectoryKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        )
+        while let element = enumerator?.nextObject() {
+            let url = (element as! URL).standardizedFileURL.resolvingSymlinksInPath()
+            let filePath = url.path
+            guard filePath.hasPrefix(folderPath + "/") else { continue }
+            let relative = String(filePath.dropFirst(folderPath.count + 1))
+            guard GraphPaths.classifyGraphPath(relative) == .note else { continue }
+            guard let note = try loadNote(path: relative, url: url) else { continue }
+            loaded.append(note)
+        }
+        loaded.sort { $0.modifiedAt > $1.modifiedAt }
+        notes = loaded
+    }
+
+    private func url(for path: String) -> URL {
+        folder.appendingPathComponent(path)
+    }
+
+    private func loadNote(path: String, url: URL? = nil) throws -> GraphNote? {
+        let fileURL = url ?? self.url(for: path)
+        guard let source = try? String(contentsOf: fileURL, encoding: .utf8) else { return nil }
+        let split = Frontmatter.split(source)
+        let parsed = Frontmatter.parse(split.raw)
+        let isDaily = GraphPaths.isDaily(path)
+        let isTemplate = GraphPaths.isTemplatePath(path)
+        let title: String
+        if isDaily, let date = GraphPaths.dateFromDailyPath(path) {
+            title = date
+        } else {
+            title = NoteSource.title(in: split.body, frontmatterTitle: parsed.data.title) ?? ""
+        }
+        var modified = Date.distantPast
+        if let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path),
+           let date = attributes[.modificationDate] as? Date {
+            modified = date
+        }
+        return GraphNote(
+            path: path,
+            id: parsed.data.id ?? path,
+            title: title,
+            source: source,
+            aliases: parsed.data.aliases,
+            isPrivate: parsed.data.isPrivate,
+            pinned: parsed.pinned,
+            isDaily: isDaily,
+            isTemplate: isTemplate,
+            managed: isManagedPath(path, id: parsed.data.id),
+            modifiedAt: modified
+        )
+    }
+
+    private func isManagedPath(_ path: String, id: String?) -> Bool {
+        guard path.hasPrefix("\(GraphPaths.notesDir)/"),
+              path.hasSuffix(".md"),
+              let id,
+              !id.isEmpty else {
+            return false
+        }
+        let range = NSRange(location: 0, length: (id as NSString).length)
+        return Self.ulidShape.firstMatch(in: id, range: range) != nil
+    }
+
+    private func upsertNote(_ note: GraphNote) {
+        if let index = notes.firstIndex(where: { $0.path == note.path || $0.id == note.id }) {
+            notes[index] = note
+        } else {
+            notes.append(note)
+        }
+        notes.sort { $0.modifiedAt > $1.modifiedAt }
+    }
+
+    @discardableResult
+    public func createNote(title: String, body: String = "") throws -> GraphNote {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let slug = Slug.forTitle(trimmedTitle)
+        let path = try availablePath(forSlug: slug, excluding: nil)
+        let markdown = trimmedTitle.isEmpty ? "" : "# \(trimmedTitle)\n"
+        var source = markdown
+        if !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            source += "\n\(body.trimmingCharacters(in: .whitespacesAndNewlines))\n"
+        }
+        let withID = Frontmatter.upsert(source, id: ULID.generate())
+        try write(path: path, source: withID)
+        guard let note = try loadNote(path: path) else {
+            throw GraphStoreError.writeFailed(path)
+        }
+        upsertNote(note)
+        return note
+    }
+
+    @discardableResult
+    public func ensureDaily(date: Date, calendar: Calendar = .current) throws -> GraphNote {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        let iso = String(format: "%04d-%02d-%02d", components.year ?? 1970, components.month ?? 1, components.day ?? 1)
+        let path = try GraphPaths.dailyPath(iso)
+        if let existing = note(path: path) {
+            return existing
+        }
+        let source = Frontmatter.upsert("", id: ULID.generate())
+        try write(path: path, source: source)
+        guard let note = try loadNote(path: path) else {
+            throw GraphStoreError.writeFailed(path)
+        }
+        upsertNote(note)
+        return note
+    }
+
+    public func save(path: String, source: String) throws {
+        guard note(path: path) != nil else {
+            throw GraphStoreError.noteNotFound(path: path)
+        }
+        try write(path: path, source: source)
+        guard let refreshed = try loadNote(path: path) else {
+            throw GraphStoreError.writeFailed(path)
+        }
+        upsertNote(refreshed)
+    }
+
+    public func retitle(path: String, to newTitle: String) throws {
+        guard let current = note(path: path) else {
+            throw GraphStoreError.noteNotFound(path: path)
+        }
+        let trimmed = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        var source = NoteSource.retitle(current.source, to: trimmed)
+        if !current.title.isEmpty && current.title != trimmed {
+            let parsed = Frontmatter.parse(Frontmatter.split(source).raw)
+            if !parsed.data.aliases.contains(current.title) {
+                source = Frontmatter.upsert(source, aliases: parsed.data.aliases + [current.title])
+            }
+        }
+        var newPath = path
+        if current.managed {
+            let slug = Slug.forTitle(trimmed)
+            newPath = try availablePath(forSlug: slug, excluding: path)
+            if newPath != path {
+                try FileManager.default.moveItem(at: url(for: path), to: url(for: newPath))
+            }
+        }
+        try write(path: newPath, source: source)
+        if newPath != path {
+            notes.removeAll { $0.path == path }
+        }
+        guard let refreshed = try loadNote(path: newPath) else {
+            throw GraphStoreError.writeFailed(newPath)
+        }
+        upsertNote(refreshed)
+    }
+
+    @discardableResult
+    public func deleteNote(path: String) throws -> URL {
+        guard note(path: path) != nil else {
+            throw GraphStoreError.noteNotFound(path: path)
+        }
+        var trashed: NSURL?
+        try FileManager.default.trashItem(at: url(for: path), resultingItemURL: &trashed)
+        notes.removeAll { $0.path == path }
+        if let nsURL = trashed {
+            return nsURL as URL
+        }
+        throw GraphStoreError.writeFailed("trash failed for \(path)")
+    }
+
+    public func resolve(title: String) -> GraphNote? {
+        let key = NoteSource.foldKey(title)
+        if let exact = notes.first(where: {
+            NoteSource.foldKey($0.title) == key
+                || $0.aliases.contains { NoteSource.foldKey($0) == key }
+        }) {
+            return exact
+        }
+        let fallback = NoteSource.foldKey(fallbackFolded(title))
+        let loose = notes.filter {
+            NoteSource.foldKey(fallbackFolded($0.title)) == fallback
+                || $0.aliases.contains { NoteSource.foldKey(fallbackFolded($0)) == fallback }
+        }
+        return loose.count == 1 ? loose[0] : nil
+    }
+
+    private static let leadingEmoji = try? NSRegularExpression(
+        pattern: #"^(?:\\p{Extended_Pictographic}[\\uFE0F\\u200D\\p{Emoji_Modifier}]*[ \\t]*)+"#
+    )
+
+    private func fallbackFolded(_ value: String) -> String {
+        var folded = value.precomposedStringWithCanonicalMapping
+            .trimmingCharacters(in: .whitespaces)
+            .lowercased()
+            .split(whereSeparator: { $0.isWhitespace })
+            .joined(separator: " ")
+        if let leadingEmoji = Self.leadingEmoji {
+            let ns = folded as NSString
+            folded = leadingEmoji.stringByReplacingMatches(
+                in: folded,
+                range: NSRange(location: 0, length: ns.length),
+                withTemplate: ""
+            )
+        }
+        return folded.trimmingCharacters(in: .whitespaces)
+    }
+
+    private func availablePath(forSlug slug: String, excluding: String?) throws -> String {
+        var attempt = 1
+        while true {
+            let candidate = GraphPaths.notePath(Slug.withCollisionSuffix(slug, attempt: attempt))
+            if candidate == excluding {
+                return candidate
+            }
+            let existsInStore = notes.contains { $0.path == candidate }
+            let existsOnDisk = FileManager.default.fileExists(atPath: url(for: candidate).path)
+            if !existsInStore && !existsOnDisk {
+                return candidate
+            }
+            attempt += 1
+        }
+    }
+
+    private func write(path: String, source: String) throws {
+        let fileURL = url(for: path)
+        let directory = fileURL.deletingLastPathComponent()
+        if !FileManager.default.fileExists(atPath: directory.path) {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        }
+        do {
+            try source.write(to: fileURL, atomically: true, encoding: .utf8)
+        } catch {
+            throw GraphStoreError.writeFailed("\(path): \(error.localizedDescription)")
+        }
+    }
+}
