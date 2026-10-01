@@ -147,10 +147,10 @@ struct SidebarView: View {
 
     private func sidebarItem(icon: String, label: String, mode: ViewMode) -> some View {
         Button {
-            appState.selectedTag = nil
-            appState.searchQuery = ""
             if mode == .daily {
                 appState.openToday()
+            } else if mode == .notes {
+                appState.openAllNotes()
             } else {
                 appState.viewMode = mode
             }

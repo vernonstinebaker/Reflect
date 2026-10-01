@@ -135,7 +135,7 @@ struct DailyView: View {
             Spacer()
 
             Button {
-                appState.viewMode = .notes
+                appState.openAllNotes()
             } label: {
                 Text("All Notes")
                     .font(.system(size: 12, weight: .medium))
@@ -355,7 +355,7 @@ struct NoteEditorView: View {
             Text("No Note Selected")
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Theme.textSecondary)
-            Text("Select a note from the sidebar or create a new one")
+            Text("Select a note from the list on the left, or create a new one")
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.textMuted)
             Button {
