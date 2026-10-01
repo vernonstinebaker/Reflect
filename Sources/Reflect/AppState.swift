@@ -407,7 +407,9 @@ public final class AppState {
         }
     }
 
-    public func switchGraph(to folder: URL) {
+    public let registry = GraphRegistry()
+
+    public func switchGraph(to folder: URL, name: String? = nil) {
         drainPendingSaves()
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -416,6 +418,7 @@ public final class AppState {
             searchIndex = SearchIndex(directory: folder)
             selectedPath = nil
             selectedTag = nil
+            registry.register(url: folder, name: name)
             reindex()
             openToday()
         } catch {

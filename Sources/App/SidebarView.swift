@@ -21,9 +21,29 @@ struct SidebarView: View {
             Image(systemName: "brain.head.profile")
                 .font(.title3)
                 .foregroundStyle(Theme.accent)
-            Text("Reflect")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Theme.text)
+            Menu {
+                ForEach(appState.registry.recents) { record in
+                    Button(record.name) {
+                        appState.switchGraph(to: URL(fileURLWithPath: record.id), name: record.name)
+                    }
+                }
+                Divider()
+                Button("Choose Notes Folder…") {
+                    appState.showSettings = true
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Text(appState.store.folder.lastPathComponent)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8, weight: .semibold))
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
+            .menuStyle(.borderlessButton)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Spacer()
             Button {
                 appState.showSettings = true

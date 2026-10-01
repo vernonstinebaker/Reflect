@@ -396,7 +396,7 @@ struct SettingsView: View {
         panel.allowsMultipleSelection = false
         panel.canCreateDirectories = true
         if panel.runModal() == .OK, let url = panel.url {
-            appState.switchGraph(to: url)
+            appState.switchGraph(to: url, name: url.lastPathComponent)
         }
     }
 
