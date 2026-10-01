@@ -15,6 +15,8 @@ struct ReflectApp: App {
             CommandGroup(replacing: .newItem) {
                 Button("New Note") { appState.createNote() }
                     .keyboardShortcut("n", modifiers: .command)
+                Button("New from Template…") { appState.showTemplatePicker = true }
+                    .keyboardShortcut("t", modifiers: [.command, .shift])
                 Button("Today's Note") { appState.openToday() }
                     .keyboardShortcut("d", modifiers: .command)
             }
@@ -80,6 +82,13 @@ struct ContentView: View {
             set: { appState.showChat = $0 }
         )) {
             ChatView()
+                .environment(appState)
+        }
+        .sheet(isPresented: Binding(
+            get: { appState.showTemplatePicker },
+            set: { appState.showTemplatePicker = $0 }
+        )) {
+            TemplatePickerView()
                 .environment(appState)
         }
         .overlay {

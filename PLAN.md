@@ -254,7 +254,10 @@ language) in UserDefaults, key reuses the OpenAI BYOK key.
 **Deliverables**: `TemplateStore`, template picker (⌘⇧T), settings section.
 **Reference anchors**: `graph/paths.ts` (`TEMPLATES_DIR`), `editor/use-template-slash-items.ts`,
 `docs/porting/note-templates.md`.
-**Status**: 🔲
+**Status**: ✅ Done. TemplateStore discovers templates/ files (frontmatter `title:` names them,
+stripped on insertion — verbatim per reference, no variable substitution); new-note-from-template
+seeds H1 + fresh id; insert appends body sans template H1; templates excluded from All Notes,
+search, and palette; ⇧⌘T picker sheet.
 
 ### Phase 19 — Notes surfaces: All Notes, pinned, trash, context sidebar
 **Goal**: Reference-grade note management surfaces.
@@ -416,7 +419,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 15 — Tasks | ✅ | 175 total | (this commit) |
 | 16 — AI BYOK (chat, prompts, privacy) | ✅ | 188 total | (this commit) |
 | 17 — Audio memos | ✅ | 193 total | (this commit) |
-| 18 — Templates | 🔲 | — | — |
+| 18 — Templates | ✅ | 198 total | (this commit) |
 | 19 — All Notes / pinned / trash / windows | 🔲 | — | — |
 | 20 — Sync (git + iCloud) | 🔲 | — | — |
 | 21 — Import / export / backups | 🔲 | — | — |
