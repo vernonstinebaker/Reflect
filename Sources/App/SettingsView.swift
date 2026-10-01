@@ -95,6 +95,16 @@ struct SettingsView: View {
                 }
 
                 HStack {
+                    Text("Semantic Search")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Toggle("", isOn: $settings.semanticSearchEnabled)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                }
+
+                HStack {
                     Text("API Key")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.text)
@@ -121,6 +131,7 @@ struct SettingsView: View {
 
             Button {
                 settingsStore.settings = settings
+                appState.settingsDidChange()
             } label: {
                 Text("Save")
                     .font(.system(size: 13, weight: .medium))

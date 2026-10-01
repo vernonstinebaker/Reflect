@@ -5,12 +5,14 @@ public protocol EmbeddingProvider: Sendable {
     func embed(text: String) async throws -> [Float]
 }
 
-public struct EmbeddingRecord: Codable, Sendable, Identifiable {
+public struct SemanticChunk: Codable, Sendable, Equatable, Identifiable {
     public let id: String
+    public let noteID: String
     public var vector: [Float]
 
-    public init(id: String, vector: [Float]) {
+    public init(id: String, noteID: String, vector: [Float]) {
         self.id = id
+        self.noteID = noteID
         self.vector = vector
     }
 }
@@ -18,19 +20,39 @@ public struct EmbeddingRecord: Codable, Sendable, Identifiable {
 public final class SemanticSearch: @unchecked Sendable {
     private let indexFile: URL
     private let provider: any EmbeddingProvider
-    private let state = LockedState([String: [Float]]())
+    private let state = LockedState([String: [SemanticChunk]]())
+    private let saveLock = NSLock()
 
     public init(indexDirectory: URL, provider: any EmbeddingProvider) {
-        self.indexFile = indexDirectory.appendingPathComponent("embeddings.json")
         self.provider = provider
-        state.withLock { $0 = Self.load(from: indexFile) }
+        self.indexFile = indexDirectory.appendingPathComponent("embeddings.json")
+        let chunks = Self.loadChunks(from: indexFile)
+        state.mutate { $0 = chunks }
+    }
+
+    public func chunkCount(noteID: String) -> Int {
+        state.withLock { $0[noteID]?.count ?? 0 }
     }
 
     public func index(note: GraphNote) async throws {
+        guard !note.isPrivate else { return }
         let body = Frontmatter.split(note.source).body
-        let text = "\(note.title)\n\(body)"
-        let vector = try await provider.embed(text: text)
-        state.mutate { $0[note.id] = vector }
+        let paragraphs = body
+            .components(separatedBy: "\n\n")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        let texts = paragraphs.isEmpty ? [note.title] : [note.title] + paragraphs
+
+        var chunks: [SemanticChunk] = []
+        for (index, text) in texts.enumerated() {
+            let vector = try await provider.embed(text: text)
+            chunks.append(SemanticChunk(
+                id: "\(note.id):\(index)",
+                noteID: note.id,
+                vector: vector
+            ))
+        }
+        state.mutate { $0[note.id] = chunks }
         save()
     }
 
@@ -44,36 +66,53 @@ public final class SemanticSearch: @unchecked Sendable {
         let indexed = state.withLock { $0 }
         guard !indexed.isEmpty else { return [] }
 
-        let scored = notes.compactMap { note -> (GraphNote, Float)? in
-            guard let vector = indexed[note.id] else { return nil }
-            let similarity = cosineSimilarity(queryVector, vector)
-            return (note, similarity)
+        let privateIDs = Set(notes.filter(\.isPrivate).map(\.id))
+        var best: [String: (note: GraphNote, score: Float)] = [:]
+        for (noteID, chunks) in indexed where !privateIDs.contains(noteID) {
+            guard let note = notes.first(where: { $0.id == noteID }) else { continue }
+            var topScore: Float = -1
+            for chunk in chunks {
+                let score = cosineSimilarity(queryVector, chunk.vector)
+                if score > topScore {
+                    topScore = score
+                }
+            }
+            if topScore >= 0 {
+                best[noteID] = (note, topScore)
+            }
         }
-        .sorted { $0.1 > $1.1 }
-        .prefix(20)
 
-        return scored.map { (note, _) in
-            SearchResult(id: UUID().uuidString, note: note, snippet: note.source.prefix(100).description)
-        }
+        return best.values
+            .sorted { $0.score > $1.score }
+            .prefix(20)
+            .map { value in
+                SearchResult(
+                    id: "semantic-\(value.note.id)",
+                    note: value.note,
+                    snippet: String(value.note.source.prefix(120))
+                )
+            }
     }
 
     private func save() {
-        let records = state.withLock { $0.map { EmbeddingRecord(id: $0.key, vector: $0.value) } }
-        guard let data = try? JSONEncoder().encode(records) else { return }
+        saveLock.lock()
+        defer { saveLock.unlock() }
+        let all = state.withLock { $0.values.flatMap { $0 } }
+        guard let data = try? JSONEncoder().encode(all) else { return }
         try? data.write(to: indexFile, options: .atomic)
     }
 
-    private static func load(from url: URL) -> [String: [Float]] {
-        guard FileManager.default.fileExists(atPath: url.path) else { return [:] }
-        do {
-            let data = try Data(contentsOf: url)
-            let records = try JSONDecoder().decode([EmbeddingRecord].self, from: data)
-            var dict: [String: [Float]] = [:]
-            for record in records { dict[record.id] = record.vector }
-            return dict
-        } catch {
+    private static func loadChunks(from url: URL) -> [String: [SemanticChunk]] {
+        guard FileManager.default.fileExists(atPath: url.path),
+              let data = try? Data(contentsOf: url),
+              let records = try? JSONDecoder().decode([SemanticChunk].self, from: data) else {
             return [:]
         }
+        var grouped: [String: [SemanticChunk]] = [:]
+        for record in records {
+            grouped[record.noteID, default: []].append(record)
+        }
+        return grouped
     }
 
     private func cosineSimilarity(_ a: [Float], _ b: [Float]) -> Float {

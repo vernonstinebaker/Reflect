@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import Reflect
 
-@Suite("ULID")
+@Suite("ULID", .serialized)
 struct ULIDTests {
     @Test("generates 26 lowercase Crockford base32 characters")
     func shape() {

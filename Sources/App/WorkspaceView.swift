@@ -340,7 +340,7 @@ struct SearchView: View {
         VStack(spacing: 0) {
             searchField
             Divider().padding(.top, 12)
-            if appState.searchResults.isEmpty {
+            if appState.searchResults.isEmpty && appState.semanticResults.isEmpty {
                 emptyState
             } else {
                 resultsList
@@ -398,6 +398,38 @@ struct SearchView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                }
+                if !appState.semanticResults.isEmpty {
+                    Text("SEMANTIC")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(Theme.textMuted)
+                        .tracking(0.04)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.top, 12)
+                    ForEach(appState.semanticResults) { result in
+                        Button {
+                            appState.selectedPath = result.note.path
+                            appState.viewMode = .notes
+                        } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(result.note.displayTitle)
+                                    .font(.system(size: 14, weight: .medium))
+                                    .foregroundStyle(Theme.text)
+                                if !result.snippet.isEmpty {
+                                    Text(result.snippet)
+                                        .font(.system(size: 12))
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(2)
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: Theme.radiusSm).fill(Theme.surfaceSunken))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             .padding(.horizontal, 24)

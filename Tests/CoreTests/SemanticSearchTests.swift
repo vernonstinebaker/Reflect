@@ -108,3 +108,79 @@ struct SemanticSearchTests {
         #expect(results.isEmpty)
     }
 }
+
+@Suite("SemanticSearch Chunking")
+@MainActor
+struct SemanticChunkTests {
+    private var tempDir: URL {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ReflectChunkTests-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private func makeNote(_ title: String, body: String, private_: Bool = false) throws -> (GraphStore, GraphNote, URL) {
+        let dir = tempDir
+        let store = try GraphStore(folder: dir)
+        let note = try store.createNote(title: title, body: body)
+        if private_ {
+            try store.save(path: note.path, source: Frontmatter.upsert(note.source, private_: true))
+        }
+        let refreshed = try #require(store.note(path: note.path))
+        return (store, refreshed, dir)
+    }
+
+    @Test("notes are embedded per paragraph chunk")
+    func chunking() async throws {
+        let (store, note, dir) = try makeNote("Multi", body: "alpha paragraph\n\nbeta paragraph\n\ngamma paragraph")
+        let searcher = SemanticSearch(indexDirectory: dir, provider: MockEmbeddingProvider())
+        try await searcher.index(note: note)
+        #expect(searcher.chunkCount(noteID: note.id) == 4)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test("query ranks the note sharing chunk content first")
+    func ranking() async throws {
+        let (store, _, dir) = try makeNote("Sailing", body: "sailing boats and harbors\n\nweekly log entry")
+        let physics = try store.createNote(title: "Physics", body: "quantum entanglement explained")
+        let searcher = SemanticSearch(indexDirectory: dir, provider: MockEmbeddingProvider())
+        for note in store.notes { try await searcher.index(note: note) }
+
+        let results = try await searcher.search("quantum entanglement", notes: store.notes)
+        #expect(results.first?.note.path == physics.path)
+    }
+
+    @Test("private notes are excluded from the semantic index")
+    func privateExcluded() async throws {
+        let (_, note, dir) = try makeNote("Secret", body: "classified material", private_: true)
+        let searcher = SemanticSearch(indexDirectory: dir, provider: MockEmbeddingProvider())
+        try await searcher.index(note: note)
+        #expect(searcher.chunkCount(noteID: note.id) == 0)
+        _ = note
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test("reindexing replaces stale chunks")
+    func reindex() async throws {
+        let (store, note, dir) = try makeNote("Draft", body: "one\n\ntwo")
+        let searcher = SemanticSearch(indexDirectory: dir, provider: MockEmbeddingProvider())
+        try await searcher.index(note: note)
+        try store.saveBody(path: note.path, body: "# Draft\n\nonly one now")
+        let updated = try #require(store.note(path: note.path))
+        try await searcher.index(note: updated)
+        #expect(searcher.chunkCount(noteID: note.id) == 2)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test("chunk cache persists across instances")
+    func persistence() async throws {
+        let (store, note, dir) = try makeNote("Durable", body: "semantic content")
+        let first = SemanticSearch(indexDirectory: dir, provider: MockEmbeddingProvider())
+        try await first.index(note: note)
+
+        let second = SemanticSearch(indexDirectory: dir, provider: MockEmbeddingProvider())
+        let results = try await second.search("semantic content", notes: store.notes)
+        #expect(results.count == 1)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}

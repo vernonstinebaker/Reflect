@@ -180,7 +180,11 @@ dialog (⌘/), ⌘, settings menu; palette state is headless-testable (`PaletteS
 **Deliverables**: `SearchView` overhaul, `OpenAIEmbeddingProvider`, `SemanticSearch` rewritten on
 chunks + SQLite/JSON cache, settings toggle, ⌘K integration.
 **Reference anchors**: `docs/search.md` (via reflect-v1 overview analog), `core/src/embeddings/*`.
-**Status**: 🔲
+**Status**: ✅ Done. OpenAI-compatible embeddings over URLSession (URLProtocol-mocked tests:
+auth/model/input encoding, 401/429/dimension errors); SemanticSearch rewritten on per-paragraph
+chunks (title + non-heading paragraphs) with persistence, reindex invalidation, and `private:`'
+exclusion; settings toggle (default off) merges semantic results into search; ULID suite
+serialized (same-millisecond monotonicity is not concurrency-safe across parallel tests).
 
 ### Phase 15 — Tasks
 **Goal**: Tasks are GFM checkboxes in notes, collected into a Tasks view (no separate DB).
@@ -396,7 +400,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 11 — App rewiring + editor correctness | ✅ | 138 total | (this commit) |
 | 12 — Backlinks, aliases, watcher | ✅ | 149 total | (this commit) |
 | 13 — Command palette | ✅ | 159 total | (this commit) |
-| 14 — Search + semantic (real) | 🔲 | — | — |
+| 14 — Search + semantic (real) | ✅ | 168 total | (this commit) |
 | 15 — Tasks | 🔲 | — | — |
 | 16 — AI BYOK (chat, prompts, privacy) | 🔲 | — | — |
 | 17 — Audio memos | 🔲 | — | — |

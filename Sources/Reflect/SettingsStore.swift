@@ -6,12 +6,14 @@ public struct BYOKSettings: Codable, Sendable, Equatable {
     public var apiKey: String
     public var model: String
     public var baseURL: String
+    public var semanticSearchEnabled: Bool
 
-    public init(providerName: String = "OpenAI", apiKey: String = "", model: String = "text-embedding-3-small", baseURL: String = "https://api.openai.com/v1") {
+    public init(providerName: String = "OpenAI", apiKey: String = "", model: String = "text-embedding-3-small", baseURL: String = "https://api.openai.com/v1", semanticSearchEnabled: Bool = false) {
         self.providerName = providerName
         self.apiKey = apiKey
         self.model = model
         self.baseURL = baseURL
+        self.semanticSearchEnabled = semanticSearchEnabled
     }
 }
 
