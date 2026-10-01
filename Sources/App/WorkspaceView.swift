@@ -10,7 +10,12 @@ struct WorkspaceView: View {
             case .daily:
                 DailyView()
             case .notes:
-                NoteEditorView()
+                HStack(spacing: 0) {
+                    NotesListPane()
+                        .frame(width: 270)
+                    Divider()
+                    NoteEditorView()
+                }
             case .tasks:
                 TasksView()
             case .graph:
@@ -597,6 +602,27 @@ struct ContextSidebarView: View {
                     }
                 }
 
+                contextSection(title: "ACTIONS") {
+                    HStack(spacing: 8) {
+                        Button {
+                            appState.togglePin(path: note.path)
+                        } label: {
+                            Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .buttonStyle(.plain)
+                        Button {
+                            appState.deleteNote(path: note.path)
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
                 contextSection(title: "METADATA") {
                     VStack(alignment: .leading, spacing: 6) {
                         metadataRow("Path", note.path)
@@ -648,6 +674,100 @@ struct ContextSidebarView: View {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
+        return formatter.string(from: date)
+    }
+}
+
+
+struct NotesListPane: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("ALL NOTES")
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.04)
+                    .foregroundStyle(Theme.textMuted)
+                Spacer()
+                Text("\(appState.filteredNotes.count)")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.textMuted)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+
+            if appState.filteredNotes.isEmpty {
+                Text("Nothing here")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textMuted)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 1) {
+                        ForEach(appState.filteredNotes, id: \.path) { note in
+                            row(AllNotesRow(note: note))
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                }
+            }
+        }
+        .background(Theme.surfaceSunken)
+    }
+
+    private func row(_ row: AllNotesRow) -> some View {
+        Button {
+            appState.selectedPath = row.path
+            appState.viewMode = .notes
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    if row.pinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 8))
+                            .foregroundStyle(Theme.accent)
+                    }
+                    Text(row.title)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    Spacer()
+                    Text(Self.dateText(row.updatedAt))
+                        .font(.system(size: 9))
+                        .foregroundStyle(Theme.textMuted)
+                }
+                if !row.snippet.isEmpty {
+                    Text(row.snippet)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+                if !row.tags.isEmpty {
+                    HStack(spacing: 3) {
+                        ForEach(row.tags.prefix(3), id: \.self) { tag in
+                            Text("#\(tag)")
+                                .font(.system(size: 8, weight: .medium))
+                                .foregroundStyle(Theme.accentSoftText)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.radiusSm)
+                    .fill(appState.selectedPath == row.path ? Theme.accentSoft : Color.clear)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private static func dateText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MMM d"
         return formatter.string(from: date)
     }
 }

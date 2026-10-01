@@ -245,6 +245,14 @@ public final class GraphStore {
         upsertNote(refreshed)
     }
 
+    public func pin(path: String, pinned: PinState) throws {
+        guard let note = note(path: path) else {
+            throw GraphStoreError.noteNotFound(path: path)
+        }
+        let source = Frontmatter.upsert(note.source, pinned: pinned)
+        try save(path: path, source: source)
+    }
+
     @discardableResult
     public func deleteNote(path: String) throws -> URL {
         guard note(path: path) != nil else {

@@ -72,6 +72,34 @@ struct SidebarView: View {
             .padding(.top, 8)
             .padding(.bottom, 4)
 
+            if !appState.pinnedNotes.isEmpty {
+                HStack(spacing: 4) {
+                    ForEach(appState.pinnedNotes.prefix(5), id: \.path) { note in
+                        Button {
+                            appState.selectedPath = note.path
+                            appState.viewMode = .notes
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "pin.fill")
+                                    .font(.system(size: 7))
+                                Text(note.displayTitle)
+                                    .font(.system(size: 10, weight: .medium))
+                                    .lineLimit(1)
+                            }
+                            .foregroundStyle(Theme.accentSoftText)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(Theme.accentSoft))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .padding(.top, 2)
+                .padding(.bottom, 4)
+            }
+
             if appState.filteredNotes.isEmpty {
                 Text("No notes yet")
                     .font(.system(size: 12))
