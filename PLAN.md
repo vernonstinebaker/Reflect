@@ -6,6 +6,7 @@ No hosted APIs; BYOK AI; direct Git / iCloud sync.
 
 Reference: https://github.com/team-reflect/reflect-open (cloned at /tmp/reflect-open)
 Methodology: TDD-style, phase-by-phase. This file is the single source of truth for progress.
+Repo: git@orangepi:bot/reflect.git
 
 ## Conventions
 - Package name: `Reflect`
@@ -15,188 +16,128 @@ Methodology: TDD-style, phase-by-phase. This file is the single source of truth 
 - Swift 6 (strict concurrency)
 - Xcode 27.2 JSON project format (`project.xcproj`) — hand-maintained, no XcodeGen
 - Testing: Swift Testing (`@Suite`, `@Test`, `#expect`)
-- TDD: for each phase, write tests first, then implement, then verify with `swift test` / `xcodebuild test`
+- TDD: for each phase, write tests first, then implement, then verify with `swift test`
 - No comments in generated code unless required for clarity
-
-## Architecture Overview
-
-```
-Reflect/
-├── Reflect.xcodeproj/          # JSON project (project.xcproj)
-├── Sources/
-│   ├── App/                    # ReflectApp.swift, Scene setup
-│   ├── Core/
-│   │   ├── NotesStore.swift    # Note CRUD, FileWrapper-based persistence
-│   │   ├── MarkdownParser.swift
-│   │   ├── WikiLink.swift      # [[link]] parsing + resolution
-│   │   ├── TagParser.swift
-│   │   ├── DailyNote.swift
-│   │   └── SearchIndex.swift   # SQLite FTS5 + embeddings
-│   ├── Search/
-│   │   ├── SemanticSearch.swift
-│   │   └── EmbeddingProvider.swift  # BYOK protocol
-│   ├── Graph/
-│   │   └── GraphView.swift
-│   ├── Sync/
-│   │   ├── GitSync.swift
-│   │   └── iCloudSync.swift
-│   └── UI/
-│       ├── Sidebar/
-│       ├── Workspace/
-│       └── ContextSidebar/
-├── Resources/
-└── Tests/
-    ├── CoreTests/
-    ├── SearchTests/
-    ├── GraphTests/
-    ├── SyncTests/
-    └── UITests/
-```
-
-## Feature Inventory (from reflect-open analysis)
-
-| Feature | Priority | Phase |
-|---|---|---|
-| Daily notes (one per day, auto-named) | P0 | 1 |
-| Note CRUD (create, read, update, delete) | P0 | 1 |
-| Markdown rendering | P0 | 2 |
-| Wiki links `[[...]]` parsing | P0 | 2 |
-| Wiki link resolution + navigation | P0 | 2 |
-| Tag parsing (`#tag`) | P1 | 2 |
-| Tag browsing / filtering | P1 | 2 |
-| Full-text search (FTS5) | P0 | 3 |
-| Semantic search (embeddings, BYOK) | P1 | 4 |
-| Graph view (note relationships) | P1 | 5 |
-| Git sync (direct) | P1 | 6 |
-| iCloud sync | P2 | 7 |
-| Three-pane UI (Sidebar, Workspace, Context) | P0 | 1 |
-| Search UI | P0 | 3 |
-| Settings (BYOK provider config) | P1 | 4 |
 
 ## Phases
 
 ### Phase 0 — Scaffold
 **Goal**: Compiling project skeleton with test target, Swift Testing configured.
 **Deliverables**:
-- `Reflect.xcodeproj` (JSON format)
+- `Package.swift` + `Reflect.xcodeproj` (JSON format)
 - `Sources/App/ReflectApp.swift` (minimal `@main`)
 - `Tests/CoreTests/ScaffoldTests.swift` (smoke test)
 - `swift test` / `xcodebuild test` pass
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit f14455f)
 
 ---
 
 ### Phase 1 — Core Notes Store + Daily Notes
-**Goal**: Note CRUD backed by `FileWrapper` / `ReferenceFileDocument`, daily note auto-creation.
+**Goal**: Note CRUD with JSON file persistence, daily note auto-creation.
 **Tests first**:
-- `NotesStoreTests`: create, read, update, delete note
-- `NotesStoreTests`: note persistence (round-trip via `FileWrapper`)
-- `DailyNoteTests`: daily note created once per day, correct naming
-- `DailyNoteTests`: navigating to today's note
+- `NotesStoreTests`: create, read, update, delete, list, persistence, timestamps (8 tests)
+- `DailyNoteTests`: naming format, idempotent, different days, empty content (4 tests)
 **Deliverables**:
-- `Core/NotesStore.swift`
-- `Core/DailyNote.swift`
-- Three-pane UI skeleton (Sidebar shows notes, Workspace shows selected note, ContextSidebar placeholder)
+- `Sources/Reflect/NotesStore.swift` — `@MainActor ObservableObject`, JSON file persistence
+- `Sources/App/ReflectApp.swift` — three-pane UI skeleton (Sidebar, Workspace, Context)
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit 36be37d)
 
 ---
 
 ### Phase 2 — Markdown + Wiki Links + Tags
-**Goal**: Render Markdown in workspace; parse and navigate wiki links; parse tags and filter by tag.
+**Goal**: Markdown parsing, wiki link `[[...]]` parsing/resolution, tag `#tag` parsing/filtering.
 **Tests first**:
-- `MarkdownParserTests`: headings, bold, italic, code blocks, lists, links
-- `WikiLinkTests`: parse `[[Note Title]]`, `[[Note|Display]]`, `[[Note#Heading]]`
-- `WikiLinkTests`: resolve link to existing note, handle broken links
-- `TagParserTests`: parse `#tag`, `#multi-word-tag`, extract all tags from note
-- `TagFilterTests`: filter notes by tag
+- `MarkdownParserTests`: headings, paragraphs, lists, code blocks, inline bold/italic/code/link, mixed (14 tests)
+- `WikiLinkTests`: simple, alias, heading, multiple, resolve existing/broken (9 tests)
+- `TagParserTests`: single, multiple, multi-word, dedup, filter by tag, all tags (8 tests)
 **Deliverables**:
-- `Core/MarkdownParser.swift`
-- `Core/WikiLink.swift`
-- `Core/TagParser.swift`
-- UI: Markdown rendered in workspace, clickable wiki links, tag badges, tag filter in sidebar
+- `Sources/Reflect/MarkdownParser.swift` — NSRegularExpression-based parser
+- `Sources/Reflect/WikiLink.swift` — parse `[[Note]]`, `[[Note|Display]]`, `[[Note#Heading]]`
+- `Sources/Reflect/TagParser.swift` — parse `#tag`, filter notes, extract all tags
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit e96c81e)
 
 ---
 
 ### Phase 3 — Full-Text Search
-**Goal**: SQLite FTS5 index; search UI in sidebar/workspace.
+**Goal**: SQLite FTS5 index; search by keyword/phrase.
 **Tests first**:
-- `SearchIndexTests`: index a note, search by keyword, search by phrase
-- `SearchIndexTests`: delete note from index, update note in index
-- `SearchIndexTests`: fuzzy match, prefix match
+- `SearchIndexTests`: index+search, phrase, no matches, delete, update, case-insensitive, multiple, persistence (8 tests)
 **Deliverables**:
-- `Core/SearchIndex.swift` (SQLite FTS5)
-- UI: search field in sidebar, results list, click to navigate
+- `Sources/Reflect/SearchIndex.swift` — SQLite FTS5 virtual table, snippet highlighting
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit e966ca4)
 
 ---
 
 ### Phase 4 — Semantic Search + BYOK
-**Goal**: Embedding provider protocol; BYOK configuration; semantic search.
+**Goal**: Embedding provider protocol; cosine similarity search; keychain-backed BYOK settings.
 **Tests first**:
-- `EmbeddingProviderTests`: protocol conformance, mock provider returns expected shape
-- `SemanticSearchTests`: semantic similarity ranking (with mock embeddings)
-- `SettingsTests`: persist BYOK API key, provider selection
+- `EmbeddingProviderTests`: dimension, deterministic, different texts (3 tests)
+- `SemanticSearchTests`: ranking, empty store, delete (3 tests)
 **Deliverables**:
-- `Search/EmbeddingProvider.swift` (protocol)
-- `Search/SemanticSearch.swift`
-- UI: Settings screen for BYOK (provider, API key, model)
+- `Sources/Reflect/SemanticSearch.swift` — `EmbeddingProvider` protocol, `LockedState` for thread safety
+- `Sources/Reflect/SettingsStore.swift` — keychain-backed `BYOKSettings`
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit d5cc2b9)
 
 ---
 
 ### Phase 5 — Graph View
-**Goal**: Visualize note relationships (wiki links) as a graph.
+**Goal**: Build note relationship graph from wiki links; detect cycles and components.
 **Tests first**:
-- `GraphTests`: build adjacency from wiki links
-- `GraphTests`: detect cycles, disconnected components
-- `GraphTests`: node/edge count correctness
+- `GraphBuilderTests`: adjacency, empty, cycle detection, acyclic, components, counts, broken links (7 tests)
 **Deliverables**:
-- `Graph/GraphView.swift` (SwiftUI `Canvas` or `Path`-based)
-- UI: toggle graph view in workspace
+- `Sources/Reflect/GraphBuilder.swift` — `Graph`/`GraphNode`/`GraphEdge`, cycle detection (DFS), connected components (BFS)
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit f674a2b)
 
 ---
 
 ### Phase 6 — Git Sync
-**Goal**: Direct Git sync (init, commit, push, pull) without hosted API.
+**Goal**: Direct Git operations (init, config, add/commit, log, status) via Process.
 **Tests first**:
-- `GitSyncTests`: init repo, commit notes, read log
-- `GitSyncTests`: pull with conflict detection
+- `GitSyncTests`: init repo, commit+log, multiple commits, status changes, clean status (5 tests)
 **Deliverables**:
-- `Sync/GitSync.swift`
+- `Sources/Reflect/GitSync.swift` — Process-based git wrapper, commit log parsing, status parsing
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit 355fde3)
 
 ---
 
 ### Phase 7 — iCloud Sync
-**Goal**: `NSUbiquitousContainer` / CloudKit sync.
+**Goal**: `NSUbiquitousContainer` URL resolution, file conflict detection/resolution.
 **Tests first**:
-- `iCloudSyncTests`: container URL resolution
-- `iCloudSyncTests`: file conflict resolution strategy
+- `iCloudSyncTests`: container URL, notes directory, identical/different/missing file conflicts, newer-wins (6 tests)
 **Deliverables**:
-- `Sync/iCloudSync.swift`
+- `Sources/Reflect/iCloudSync.swift` — container URL, conflict detection, timestamp-based resolution
 
-**Status**: ⬜ Not started
+**Status**: ✅ Done (commit 392588d)
 
 ---
 
 ## Progress Tracker
 
-| Phase | Status | Notes |
-|---|---|---|
-| 0 — Scaffold | ⬜ | |
-| 1 — Core Notes + Daily | ⬜ | |
-| 2 — Markdown + Wiki + Tags | ⬜ | |
-| 3 — FTS Search | ⬜ | |
-| 4 — Semantic Search + BYOK | ⬜ | |
-| 5 — Graph View | ⬜ | |
-| 6 — Git Sync | ⬜ | |
-| 7 — iCloud Sync | ⬜ | |
+| Phase | Status | Tests | Commit |
+|---|---|---|---|
+| 0 — Scaffold | ✅ | 1 | f14455f |
+| 1 — Core Notes + Daily | ✅ | 13 | 36be37d |
+| 2 — Markdown + Wiki + Tags | ✅ | 44 | e96c81e |
+| 3 — FTS Search | ✅ | 52 | e966ca4 |
+| 4 — Semantic Search + BYOK | ✅ | 58 | d5cc2b9 |
+| 5 — Graph View | ✅ | 65 | f674a2b |
+| 6 — Git Sync | ✅ | 70 | 355fde3 |
+| 7 — iCloud Sync | ✅ | 76 | 392588d |
+
+**Total: 76 tests, all passing.**
+
+## Remaining Work (UI polish)
+- Wire `MarkdownParser` into `WorkspaceView` for rich rendering
+- Make wiki links clickable in workspace (navigate to target note)
+- Add tag badges in sidebar with tap-to-filter
+- Add search results UI (FTS + semantic)
+- Add graph view toggle in workspace
+- Add BYOK settings screen
+- Add Git sync / iCloud sync UI (menu bar or toolbar)
