@@ -260,6 +260,67 @@ public final class AppState {
         }
     }
 
+    public func handleDeepLink(_ link: DeepLink) {
+        switch link {
+        case .openToday:
+            openToday()
+        case .openNote(let title):
+            if let note = store.resolve(title: title) {
+                selectedPath = note.path
+                viewMode = .notes
+            } else {
+                openOrCreateLink(target: title)
+            }
+        case .appendToDaily(let text):
+            do {
+                let daily = try store.ensureDaily(date: Calendar.current.startOfDay(for: Date()))
+                let split = Frontmatter.split(daily.source)
+                var body = split.body
+                if !body.hasSuffix("\n") && !body.isEmpty {
+                    body += "\n"
+                }
+                body += "\n\(text)\n"
+                let source = split.raw == nil ? body : "---\n\(split.raw!)\n---\n\n\(body)"
+                try store.save(path: daily.path, source: source)
+                selectedPath = daily.path
+                viewMode = .daily
+            } catch {
+                errorMessage = "Could not append to the daily note: \(error.localizedDescription)"
+            }
+        case .createNote(let title, let body):
+            do {
+                let note = try store.createNote(title: title, body: body)
+                selectedPath = note.path
+                viewMode = .notes
+                try searchIndex.index(note: note)
+            } catch {
+                errorMessage = "Could not create the note: \(error.localizedDescription)"
+            }
+        case .capture(let url, let title, let selection):
+            do {
+                var body = "Source: \(url)\n"
+                if !selection.isEmpty {
+                    body += "\n> \(selection.replacingOccurrences(of: "\n", with: "\n> "))\n"
+                }
+                body += "Captured \(DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .short))"
+                let note = try store.createNote(title: title, body: body)
+                try searchIndex.index(note: note)
+
+                let daily = try store.ensureDaily(date: Calendar.current.startOfDay(for: Date()))
+                let split = Frontmatter.split(daily.source)
+                var dailyBody = split.body
+                if !dailyBody.hasSuffix("\n") && !dailyBody.isEmpty {
+                    dailyBody += "\n"
+                }
+                dailyBody += "\n- [\(note.title)]([[\(note.title)]])\n"
+                let dailySource = split.raw == nil ? dailyBody : "---\n\(split.raw!)\n---\n\n\(dailyBody)"
+                try store.save(path: daily.path, source: dailySource)
+            } catch {
+                errorMessage = "Could not save the capture: \(error.localizedDescription)"
+            }
+        }
+    }
+
     public func openOrCreateLink(target: String) {
         let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }

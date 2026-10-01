@@ -425,7 +425,11 @@ Chrome extension itself stays JavaScript — out of Swift scope — but the rece
 note in today's daily note.
 **Deliverables**: URL scheme registration, `DeepLinkRouter`, settings for capture defaults.
 **Reference anchors**: `docs/deep-links.md`, `apps/extension/*`, `apps/native-host/*`.
-**Status**: 🔲
+**Status**: ✅ Done (receiver). DeepLinkRouter parses reflect:// today|note|daily?append|new|capture
+with trimming + length caps (capture requires http(s) URL); AppState handlers (open-or-create,
+append-to-daily, create-with-body, capture → source note + daily link line); reflect:// URL scheme
+registered via Sources/App/Info.plist + .onOpenURL on macOS. The Chrome extension itself stays
+JavaScript (documented deviation) — this receiver is its contract.
 
 ### Phase 29 — Parity audit, performance, hardening, release
 **Goal**: Sweep the reference feature list vs the app; close gaps; make it shippable.
@@ -467,7 +471,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 25 — Calendar context (EventKit) | ✅ | 236 total | (this commit) |
 | 26 — iOS/iPadOS | ✅ | 236 total | (this commit) |
 | 27 — CLI | ✅ | 242 total | (this commit) |
-| 28 — Deep links + capture | 🔲 | — | — |
+| 28 — Deep links + capture | ✅ | 249 total | (this commit) |
 | 29 — Parity audit + release | 🔲 | — | — |
 
 ## Verification (every phase)

@@ -319,6 +319,13 @@
                 "Reflect/compile-sources",
                 "ReflectiOS/compile-sources"
               ]
+            },
+            {
+              "path": "DeepLink.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
             }
           ]
         }
