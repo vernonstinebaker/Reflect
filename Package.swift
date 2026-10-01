@@ -8,8 +8,13 @@ let package = Package(
         .iOS(.v27)
     ],
     targets: [
-        .executableTarget(
+        .target(
             name: "Reflect",
+            path: "Sources/Reflect"
+        ),
+        .executableTarget(
+            name: "ReflectApp",
+            dependencies: ["Reflect"],
             path: "Sources/App"
         ),
         .testTarget(
