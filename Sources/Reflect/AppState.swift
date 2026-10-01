@@ -91,7 +91,7 @@ public final class AppState {
     // MARK: - Navigation
 
     public var filteredNotes: [GraphNote] {
-        var notes = store.notes.filter { !$0.isTemplate && !$0.isDaily }
+        var notes = store.notes.filter { !$0.isTemplate }
         if let tag = selectedTag {
             notes = notes.filter { note in
                 TagParser.parseAll(from: note.source).contains(tag)
