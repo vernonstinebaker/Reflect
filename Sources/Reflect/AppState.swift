@@ -37,6 +37,8 @@ public final class AppState {
     public var searchQuery: String = ""
     public var viewMode: ViewMode = .daily
     public var showSettings = false
+    public var showPalette = false
+    public var showShortcuts = false
     public var selectedDate: Date
     public var errorMessage: String?
     public var saveDebounce: Duration = .milliseconds(300)
@@ -121,6 +123,39 @@ public final class AppState {
         if let note = store.resolve(title: target) {
             selectedPath = note.path
             viewMode = .notes
+        }
+    }
+
+    public func handlePalette(_ entry: PaletteEntry) {
+        switch entry.kind {
+        case .note:
+            selectedPath = entry.target
+            viewMode = .notes
+        case .tag:
+            selectedTag = entry.target
+            viewMode = .notes
+        case .command:
+            guard let command = PaletteCommand(rawValue: String(entry.target.dropFirst("cmd.".count))) else { return }
+            switch command {
+            case .today:
+                openToday()
+            case .allNotes:
+                viewMode = .notes
+            case .graph:
+                viewMode = .graph
+            case .search:
+                viewMode = .search
+            case .newNote:
+                createNote()
+            case .settings:
+                showSettings = true
+            case .randomNote:
+                let notes = store.notes.filter { !$0.isTemplate && !$0.isDaily }
+                if let pick = notes.randomElement() {
+                    selectedPath = pick.path
+                    viewMode = .notes
+                }
+            }
         }
     }
 

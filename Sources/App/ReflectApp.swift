@@ -19,8 +19,16 @@ struct ReflectApp: App {
                     .keyboardShortcut("d", modifiers: .command)
             }
             CommandGroup(after: .newItem) {
+                Button("Command Palette…") { appState.showPalette = true }
+                    .keyboardShortcut("k", modifiers: .command)
                 Button("Show Graph") { appState.viewMode = .graph }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
+                Button("Keyboard Shortcuts") { appState.showShortcuts = true }
+                    .keyboardShortcut("/", modifiers: .command)
+            }
+            CommandGroup(replacing: .appSettings) {
+                Button("Settings…") { appState.showSettings = true }
+                    .keyboardShortcut(",", modifiers: .command)
             }
         }
     }
@@ -58,6 +66,23 @@ struct ContentView: View {
             Button("OK") { appState.errorMessage = nil }
         } message: {
             Text(appState.errorMessage ?? "")
+        }
+        .sheet(isPresented: Binding(
+            get: { appState.showShortcuts },
+            set: { appState.showShortcuts = $0 }
+        )) {
+            ShortcutsDialog()
+        }
+        .overlay {
+            if appState.showPalette {
+                ZStack {
+                    Color.black.opacity(0.2)
+                        .onTapGesture { appState.showPalette = false }
+                    CommandPaletteView()
+                        .padding(.top, 80)
+                }
+                .environment(appState)
+            }
         }
         .onAppear {
             appState.startWatching()

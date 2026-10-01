@@ -166,7 +166,8 @@ snippets plus an UNRESOLVED LINKS section that creates notes on click.
 **Deliverables**: `CommandPaletteView` (⌘K, floating panel), `PaletteState`, shortcuts dialog
 (⌘/), daily/relative-date commands (`yesterday`, `tomorrow`).
 **Reference anchors**: `components/command-palette/*`, `routing/app-shortcuts.ts`.
-**Status**: 🔲
+**Status**: ✅ Done. ⌘K palette (notes/tags/commands, foldKey ranking, keyboard model), shortcuts
+dialog (⌘/), ⌘, settings menu; palette state is headless-testable (`PaletteState`).
 
 ### Phase 14 — Search overhaul + semantic search (real providers)
 **Goal**: Search parity: notes/backlinks/tags scopes, tag filters, optional local semantic search.
@@ -394,7 +395,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 10 — Markdown graph data model | ✅ | 143 total | (this commit) |
 | 11 — App rewiring + editor correctness | ✅ | 138 total | (this commit) |
 | 12 — Backlinks, aliases, watcher | ✅ | 149 total | (this commit) |
-| 13 — Command palette | 🔲 | — | — |
+| 13 — Command palette | ✅ | 159 total | (this commit) |
 | 14 — Search + semantic (real) | 🔲 | — | — |
 | 15 — Tasks | 🔲 | — | — |
 | 16 — AI BYOK (chat, prompts, privacy) | 🔲 | — | — |
