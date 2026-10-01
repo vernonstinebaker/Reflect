@@ -188,3 +188,27 @@ struct AppStateLinkTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("AppState AllNotes")
+@MainActor
+struct AppStateAllNotesTests {
+    @Test("openAllNotes clears selection and switches to notes mode")
+    func openAllNotes() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-allnotes-app-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        state.openToday()
+        #expect(state.viewMode == .daily)
+        #expect(state.selectedPath != nil)
+
+        state.openAllNotes()
+        #expect(state.viewMode == .notes)
+        #expect(state.selectedPath == nil)
+        #expect(state.selectedTag == nil)
+        #expect(state.searchQuery.isEmpty)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}
