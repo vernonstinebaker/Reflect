@@ -4,6 +4,7 @@ import Observation
 public enum ViewMode: String, CaseIterable, Identifiable {
     case daily
     case notes
+    case tasks
     case graph
     case search
     public var id: String { rawValue }
@@ -162,6 +163,34 @@ public final class AppState {
         }
     }
 
+    public var openTasks: [GraphTask] {
+        TaskEngine.tasks(in: store)
+    }
+
+    public func toggleTask(_ task: GraphTask) {
+        drainPendingSaves()
+        do {
+            try TaskEngine.toggle(task: task, store: store)
+            if let updated = store.note(path: task.path) {
+                try searchIndex.index(note: updated)
+            }
+        } catch {
+            errorMessage = "Could not update the task: \(error.localizedDescription)"
+        }
+    }
+
+    public func scheduleTask(_ task: GraphTask, date: String?) {
+        drainPendingSaves()
+        do {
+            try TaskEngine.schedule(task: task, date: date, store: store)
+            if let updated = store.note(path: task.path) {
+                try searchIndex.index(note: updated)
+            }
+        } catch {
+            errorMessage = "Could not schedule the task: \(error.localizedDescription)"
+        }
+    }
+
     public func handlePalette(_ entry: PaletteEntry) {
         switch entry.kind {
         case .note:
@@ -177,6 +206,8 @@ public final class AppState {
                 openToday()
             case .allNotes:
                 viewMode = .notes
+            case .tasks:
+                viewMode = .tasks
             case .graph:
                 viewMode = .graph
             case .search:
