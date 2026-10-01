@@ -134,14 +134,6 @@ struct DailyView: View {
 
             Spacer()
 
-            Button {
-                appState.openAllNotes()
-            } label: {
-                Text("All Notes")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Theme.accent)
-            }
-            .buttonStyle(.plain)
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
