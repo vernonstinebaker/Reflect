@@ -1,145 +1,381 @@
 # PLAN.md — Reflect (pure Swift/SwiftUI recreation of reflect-open)
 
-Local-first, Markdown-based note-taking app with daily notes, wiki links, tags, semantic search,
-and a graph view. Recreated in Swift/SwiftUI for macOS 27 (primary) and iOS/iPadOS 27 (secondary).
-No hosted APIs; BYOK AI; direct Git / iCloud sync.
+Local-first, Markdown-based note-taking app with daily notes, wiki links, backlinks, tags, tasks,
+full-text + semantic search, BYOK AI, audio memos, and a graph folder the user owns.
+Recreated in Swift/SwiftUI for macOS 27 (primary) and iOS/iPadOS 27 (secondary).
+No hosted APIs of our own; AI/transcription BYOK; direct Git / iCloud sync.
 
-Reference: https://github.com/team-reflect/reflect-open (cloned at /tmp/reflect-open)
+Reference: https://github.com/team-reflect/reflect-open (clone kept at `/tmp/reflect-open`; if missing,
+`git clone https://github.com/team-reflect/reflect-open /tmp/reflect-open`). The reference is the
+**V2 open-source app** (Tauri, plain-file Markdown graph) — not the legacy hosted V1 product.
 Methodology: TDD-style, phase-by-phase. This file is the single source of truth for progress.
-Repo: git@orangepi:bot/reflect.git
+Repo: git@orangepi:bot/reflect.git (push after every phase).
+
+**Resuming work**: read the Progress Tracker, take the first non-✅ phase, read its "Tests first" and
+"Reference anchors", write the failing tests, implement, verify, commit, push, update this file.
 
 ## Conventions
-- Package name: `Reflect`
-- Module name: `Reflect`
-- Primary platform: macOS 27
-- Secondary: iOS/iPadOS 27
-- Swift 6 (strict concurrency)
-- Xcode 27.2 JSON project format (`project.xcproj`) — hand-maintained, no XcodeGen
-- Testing: Swift Testing (`@Suite`, `@Test`, `#expect`)
-- TDD: for each phase, write tests first, then implement, then verify with `swift test`
-- No comments in generated code unless required for clarity
 
-## Phases
+- Package name `Reflect`; library module `Reflect`; app module `ReflectApp`.
+- Platforms: macOS 27 (primary), iOS/iPadOS 27 (secondary). Swift 6, strict concurrency.
+- Xcode 27.2 JSON project format (`project.xcproj`) — hand-maintained, no XcodeGen.
+- Testing: Swift Testing (`@Suite`, `@Test`, `#expect`). Every phase: tests written **first**,
+  verified failing, then implemented, then `swift test` green, then `xcodebuild` build green.
+- Zero third-party dependencies. Git via `/usr/bin/git` `Process`; ZIP via `/usr/bin/ditto`;
+  CLI arg parsing hand-rolled.
+- UI: SwiftUI with `@Observable`/`@Environment`/`@MainActor`, `async/await`; no `ObservableObject`
+  in new code (legacy migrated in Phase 11). No file I/O inside `body`; no blocking I/O on the
+  main thread; side-effectful computed properties are forbidden.
+- App layer never swallows errors with `try?`; failures surface in the UI (alert/status text).
+  `try?` is acceptable only where absence is a valid answer.
+- Design tokens come from the reference `design-system/tokens/*` (indigo accent, coolgray neutrals,
+  4px grid, 12/13/14/16/20/24px type scale). Dark mode via adaptive semantic colors (Phase 23).
+- Code comments only for constraints the code cannot express.
+- When writing or reviewing SwiftUI, consult the `swiftui-specialist` skill (and
+  `swiftui-whats-new-27` for new-API decisions) so patterns stay Apple-idiomatic.
+- Each phase ends with: `swift test` → green; `xcodebuild -scheme ReflectApp build` → green;
+  commit; push; this file updated (status + commit hash).
 
-### Phase 0 — Scaffold
-**Goal**: Compiling project skeleton with test target, Swift Testing configured.
-**Deliverables**:
-- `Package.swift` + `Reflect.xcodeproj` (JSON format)
-- `Sources/App/ReflectApp.swift` (minimal `@main`)
-- `Tests/CoreTests/ScaffoldTests.swift` (smoke test)
-- `swift test` / `xcodebuild test` pass
+## Architecture decisions (binding — change only by editing this section with justification)
 
-**Status**: ✅ Done (commit f14455f)
+- **D1 — Markdown files are the source of truth.** A *graph* is a user-chosen folder:
+  `daily/YYYY-MM-DD.md`, `notes/<slug>.md`, `templates/<slug>.md`, `assets/`, `audio-memos/`.
+  Files must remain usable in any Markdown editor; the app never hides them behind a database.
+- **D2 — Note identity**: frontmatter `id: <lowercase ULID>` (durable across renames; sync-fork
+  detection). Wiki links carry **titles**, resolved at query time — a rename breaks zero links.
+- **D3 — Title lives in content** (first H1, or frontmatter `title:`). A managed note's filename is
+  a projection of the title (`slugForTitle`, collision suffix `-2`, `-3`, …); retitling renames the
+  file. Adopted (non-managed) notes keep their path; retitling one records the old title as an alias.
+- **D4 — Matching is case/whitespace-folded** (`foldKey` = NFC → trim → lowercase) for titles,
+  aliases, and wiki targets; tags fold to lowercase; graph paths fold ASCII-only.
+- **D5 — Frontmatter is tolerant**: broken/foreign YAML degrades to defaults + warning, never an
+  unreadable note. Known keys: `id`, `title`, `aliases`, `private`, `pinned`. Unknown keys are
+  preserved verbatim on rewrite (passthrough).
+- **D6 — Privacy**: `private: true` excludes a note's content from AI context, transcription
+  enrichment, and every external call. Enforced at context-assembly time, tested.
+- **D7 — Search**: SQLite FTS5 (title + content), rebuilt/refreshed at launch and on graph changes;
+  snippets come from content. Semantic search optional, OpenAI-compatible embeddings, per-paragraph
+  chunks, off by default.
+- **D8 — Trash = OS trash** (`FileManager.trashItem`), recoverable.
+- **D9 — Store/UI split**: all graph state lives in `GraphStore`/feature stores (testable headless);
+  views render from state. UIState tests cover the data flow the UI renders from.
+
+## Completed phases (history)
+
+| Phase | Scope | Tests | Commit |
+|---|---|---|---|
+| 0 — Scaffold | Package + xcodeproj + smoke test | 1 | f14455f |
+| 1 — Notes store + daily (legacy JSON) | superseded by Phase 10/11 | 13 | 36be37d |
+| 2 — Markdown/wiki/tags parsers | in use | 31 | e96c81e |
+| 3 — FTS search index | snippet fix + reindex in Phase 11/14 | 8 | e966ca4 |
+| 4 — Semantic search skeleton + BYOK keychain | provider wired in Phase 14/16 | 6 | d5cc2b9 |
+| 5 — Graph view (adjacency/cycles/components) | in use | 7 | f674a2b |
+| 6 — Git sync primitives | remote/push in Phase 20 | 5 | 355fde3 |
+| 7 — iCloud conflict primitives | wired into UI in Phase 20 | 6 | 392588d |
+| 8 — SwiftUI shell (3-pane, editor, search, graph, settings) | editor defects → Phase 11 | — | 4e9e0ac |
+| 9 — UI-state E2E tests | 12 tests (plan previously claimed 102 total; actual 88) | 12 | 4e9e0ac |
+
+Known defects carried out of phases 0–9 (all addressed below): JSON-per-UUID storage (D1 violation),
+note body edits never persisted (saveNote receives stale `Note`), note body read-only after
+selection, sidebar Graph tab renders an empty canvas, FTS never re-indexed on launch, FTS snippet
+bound to `note_id` column, "Commit & Push" settings button is a status-only no-op, `GitSync`
+hardcodes committer `Test <test@example.com>`, `SemanticSearch`/`iCloudSync` are dead code, markdown
+rendering ignores inline formats, hardcoded committer identity, no dark mode, macOS-only targets.
 
 ---
 
-### Phase 1 — Core Notes Store + Daily Notes
-**Goal**: Note CRUD with JSON file persistence, daily note auto-creation.
+## Phases 10–29
+
+### Phase 10 — Markdown graph data model (keystone)
+**Goal**: Replace JSON storage with the reference's plain-file graph model (D1–D5, D8).
 **Tests first**:
-- `NotesStoreTests`: create, read, update, delete, list, persistence, timestamps (8 tests)
-- `DailyNoteTests`: naming format, idempotent, different days, empty content (4 tests)
-**Deliverables**:
-- `Sources/Reflect/NotesStore.swift` — `@MainActor ObservableObject`, JSON file persistence
-- `Sources/App/ReflectApp.swift` — three-pane UI skeleton (Sidebar, Workspace, Context)
+- `GraphPathTests`: daily/note/template/asset path builders, `isDaily`, `dateFromDailyPath`,
+  invalid calendar dates rejected (`2026-02-31` is an ordinary note), path classification
+  (note vs attachment vs nil), safe-visible-path rejection (hidden, absolute, traversal).
+- `ULIDTests`: 26-char lowercase Crockford output, lexicographic time ordering, uniqueness.
+- `SlugTests` (frozen golden corpus, from reference `slug.test.ts`): lowercase output, punctuation
+  dropped, whitespace collapsed to `-`, ≤60 code points, empty → `untitled`, Windows reserved names
+  suffixed (`con` → `con-note`), CJK passthrough, collision suffixing `-2`/`-3`.
+- `FrontmatterTests`: split/roundtrip; tolerant of broken YAML (defaults + warning); unknown keys
+  preserved verbatim on rewrite; `private` only explicit truthy; `pinned` bool or order number.
+- `NoteSourceTests`: title from first H1, from frontmatter `title:`, no title; retitle replaces H1;
+  `foldKey` (NFC/trim/case); `subjectAliases` (`//` split); `displayNoteTitle`.
+- `GraphStoreTests`: load folder (recursive visible .md), notes/t_templates classification, CRUD,
+  create writes `id` frontmatter + H1, daily note create/ensure idempotent per date, retitle renames
+  managed file (links unaffected), adopted note retitle keeps path + records alias, collision
+  suffixing, delete → OS trash, external edit + reload visible, folder missing → empty graph error.
+- `LegacyJSONImporterTests`: v0-9 `UUID.json` notes → `notes/<slug>.md` with `id:`; date-titled
+  notes → `daily/YYYY-MM-DD.md`; idempotent second run.
+**Deliverables**: `Sources/Reflect/{GraphPaths,ULID,Slug,Frontmatter,NoteSource,GraphStore,LegacyJSONImporter}.swift`.
+**Reference anchors**: `packages/core/src/graph/paths.ts`, `markdown/slug.ts`, `markdown/frontmatter.ts`,
+`markdown/keys.ts`, `markdown/note-title.ts`, `graph/create-note.ts`, `docs/readable-filenames.md`.
+**Status**: 🔲
 
-**Status**: ✅ Done (commit 36be37d)
-
----
-
-### Phase 2 — Markdown + Wiki Links + Tags
-**Goal**: Markdown parsing, wiki link `[[...]]` parsing/resolution, tag `#tag` parsing/filtering.
+### Phase 11 — App rewiring on GraphStore + editor correctness (P0 fixes)
+**Goal**: The app reads/writes the Markdown graph; typing note content works and persists.
 **Tests first**:
-- `MarkdownParserTests`: headings, paragraphs, lists, code blocks, inline bold/italic/code/link, mixed (14 tests)
-- `WikiLinkTests`: simple, alias, heading, multiple, resolve existing/broken (9 tests)
-- `TagParserTests`: single, multiple, multi-word, dedup, filter by tag, all tags (8 tests)
-**Deliverables**:
-- `Sources/Reflect/MarkdownParser.swift` — NSRegularExpression-based parser
-- `Sources/Reflect/WikiLink.swift` — parse `[[Note]]`, `[[Note|Display]]`, `[[Note#Heading]]`
-- `Sources/Reflect/TagParser.swift` — parse `#tag`, filter notes, extract all tags
+- `AppStateGraphTests`: app state over temp graph folder; create note → file on disk with id+H1;
+  edit body → file content updated (save path takes edited text, not a stale Note); retitle →
+  managed rename, selection follows; delete → note gone, trash item exists.
+- `DailyNavigationTests`: today default; prev/next day navigation creates/opens that date's file;
+  same-day idempotent.
+- `SearchReindexTests`: FTS returns matches for notes loaded from disk without manual edits
+  (launch reindex); snippet text comes from content, not the note id; delete removes from index.
+- `EditorStateTests`: markdown preview toggle state; new-note seed (`#\n` + id frontmatter) → first
+  keystroke names the note (slug path birth rename).
+**Deliverables**: rewritten `AppState` (`@Observable`, GraphStore-backed), `NotesStore` deleted,
+`WorkspaceView` editor rewrite (single editable markdown body; title = H1; explicit preview mode),
+daily view date navigation, debounced (300 ms) writes, folder bootstrap: default graph at
+`~/Documents/ReflectGraph` (created on first run), folder picker in settings, remembered in
+`UserDefaults` (security-scoped bookmark). Fix `SearchIndex` snippet column + reindex-at-launch.
+Rebuild the sidebar Graph canvas so it always renders the built graph (no empty default).
+**Reference anchors**: `graph/create-note.ts` (untitled seed/birth rename), `routing/route.ts`.
+**Status**: 🔲
 
-**Status**: ✅ Done (commit e96c81e)
-
----
-
-### Phase 3 — Full-Text Search
-**Goal**: SQLite FTS5 index; search by keyword/phrase.
+### Phase 12 — Backlinks, aliases, filesystem watching
+**Goal**: "each note shows what links back to it"; the graph tracks external edits.
 **Tests first**:
-- `SearchIndexTests`: index+search, phrase, no matches, delete, update, case-insensitive, multiple, persistence (8 tests)
-**Deliverables**:
-- `Sources/Reflect/SearchIndex.swift` — SQLite FTS5 virtual table, snippet highlighting
+- `BacklinkEngineTests`: incoming links derived from all notes' wiki links (foldKey matching),
+  aliases included, snippet around the match, self-links excluded, deleted source disappears.
+- `AliasTests`: frontmatter `aliases` + `//` subject aliases both resolve wiki targets; `foldKey`
+  equality; unique-fallback rule (ambiguous alias does not auto-resolve).
+- `UnresolvedLinkTests`: clicking unresolved `[[Title]]` creates `notes/<slug>.md` with id+H1 and
+  navigates (create-from-unresolved).
+- `WatcherTests`: writing a file into the watched folder triggers debounced reload; external rename
+  reflected; watcher stops on deinit.
+**Deliverables**: `BacklinkEngine`, alias resolution in `GraphStore`, `BacklinksPanel` in the
+context sidebar (snippets, click-to-open), `GraphWatcher` (`DispatchSource`, 250 ms debounce),
+wiki-link click navigation in rendered preview.
+**Reference anchors**: `components/backlinks-panel.tsx`, `graph/resolve-existing-wiki-target.ts`,
+`markdown/subject-aliases.ts`.
+**Status**: 🔲
 
-**Status**: ✅ Done (commit e966ca4)
-
----
-
-### Phase 4 — Semantic Search + BYOK
-**Goal**: Embedding provider protocol; cosine similarity search; keychain-backed BYOK settings.
+### Phase 13 — Command palette (⌘K) + keyboard UX
+**Goal**: ⌘K opens a palette that finds notes, tags, and actions (reference's search-as-palette).
 **Tests first**:
-- `EmbeddingProviderTests`: dimension, deterministic, different texts (3 tests)
-- `SemanticSearchTests`: ranking, empty store, delete (3 tests)
-**Deliverables**:
-- `Sources/Reflect/SemanticSearch.swift` — `EmbeddingProvider` protocol, `LockedState` for thread safety
-- `Sources/Reflect/SettingsStore.swift` — keychain-backed `BYOKSettings`
+- `PaletteTests`: entries from notes (title match ranked above content match), tags, and static
+  commands (Today, All Notes, New Note, Toggle Preview, Settings, Random Note); foldKey ranking;
+  keyboard selection model (up/down/enter/escape) on the state object.
+**Deliverables**: `CommandPaletteView` (⌘K, floating panel), `PaletteState`, shortcuts dialog
+(⌘/), daily/relative-date commands (`yesterday`, `tomorrow`).
+**Reference anchors**: `components/command-palette/*`, `routing/app-shortcuts.ts`.
+**Status**: 🔲
 
-**Status**: ✅ Done (commit d5cc2b9)
-
----
-
-### Phase 5 — Graph View
-**Goal**: Build note relationship graph from wiki links; detect cycles and components.
+### Phase 14 — Search overhaul + semantic search (real providers)
+**Goal**: Search parity: notes/backlinks/tags scopes, tag filters, optional local semantic search.
 **Tests first**:
-- `GraphBuilderTests`: adjacency, empty, cycle detection, acyclic, components, counts, broken links (7 tests)
-**Deliverables**:
-- `Sources/Reflect/GraphBuilder.swift` — `Graph`/`GraphNode`/`GraphEdge`, cycle detection (DFS), connected components (BFS)
+- `SearchFilterTests`: tag chips filter results; scope switching (notes/tags); empty query → recents.
+- `EmbeddingProviderTests` (URLProtocol mock): OpenAI-compatible `/embeddings` request encoding
+  (auth header, model, input), response decode, dimension validation, error surfacing (401/429).
+- `SemanticSearchTests`: per-paragraph chunking, cosine ranking, delete/update invalidation,
+  persistence cache, disabled by default; `private: true` notes excluded.
+**Deliverables**: `SearchView` overhaul, `OpenAIEmbeddingProvider`, `SemanticSearch` rewritten on
+chunks + SQLite/JSON cache, settings toggle, ⌘K integration.
+**Reference anchors**: `docs/search.md` (via reflect-v1 overview analog), `core/src/embeddings/*`.
+**Status**: 🔲
 
-**Status**: ✅ Done (commit f674a2b)
-
----
-
-### Phase 6 — Git Sync
-**Goal**: Direct Git operations (init, config, add/commit, log, status) via Process.
+### Phase 15 — Tasks
+**Goal**: Tasks are GFM checkboxes in notes, collected into a Tasks view (no separate DB).
 **Tests first**:
-- `GitSyncTests`: init repo, commit+log, multiple commits, status changes, clean status (5 tests)
-**Deliverables**:
-- `Sources/Reflect/GitSync.swift` — Process-based git wrapper, commit log parsing, status parsing
+- `TaskExtractionTests`: `- [ ]`/`- [x]`/`- [X]` lines parsed with text, path, line range; plain
+  bullets are not tasks; nested tasks included with breadcrumb (parent bullet text).
+- `TaskToggleTests`: toggling rewrites the source file in place (roundtrip preserves rest).
+- `TaskSchedulingTests`: scheduling = (un)linking `[[YYYY-MM-DD]]` daily link in task text;
+  groups: Scheduled(today/overdue/upcoming via linked daily date), Unscheduled, Completed.
+**Deliverables**: `TaskEngine`, `TasksView` (sidebar item + route), task toggle in editor preview,
+task count badge.
+**Reference anchors**: `markdown/task-marker.ts`, `components/tasks/*` (V2 desktop), V1 overview
+tasks section for grouping semantics.
+**Status**: 🔲
 
-**Status**: ✅ Done (commit 355fde3)
-
----
-
-### Phase 7 — iCloud Sync
-**Goal**: `NSUbiquitousContainer` URL resolution, file conflict detection/resolution.
+### Phase 16 — AI (BYOK): chat with citations + selection prompts + privacy
+**Goal**: ⌘J asks questions over an explicit retrieval set; selection transforms; all BYOK.
 **Tests first**:
-- `iCloudSyncTests`: container URL, notes directory, identical/different/missing file conflicts, newer-wins (6 tests)
-**Deliverables**:
-- `Sources/Reflect/iCloudSync.swift` — container URL, conflict detection, timestamp-based resolution
+- `ProviderCatalogTests`: providers openai/anthropic/google/openrouter/openai-compatible with
+  curated model lists (from reference catalog), default model per provider.
+- `AIRequestTests` (URLProtocol mocks): chat request encoding per provider (OpenAI-compatible vs
+  Anthropic messages API), streaming optional → non-streaming first, error surfacing.
+- `ChatContextTests`: context assembled from current search results; `private: true` notes never
+  included; citation markers `[1]` map to source notes; answer renders with clickable citations.
+- `ChatHistoryTests`: sessions persist locally (per graph), reopenable, clearable.
+- `SelectionPromptTests`: default prompts (continue, summarize, fix grammar, rephrase, simplify,
+  generate title, outline, action items) + custom prompts persisted; result replaces/inserts
+  selection; private-note selection warns.
+**Deliverables**: `AIProvider` protocol + per-provider clients, keychain-backed multi-provider
+settings (replacing single-key `SettingsStore`), `ChatView` (⌘J toggle from ⌘K), `SelectionMenu`,
+`AIPromptsStore`, chat history store.
+**Reference anchors**: `core/src/ai/*` (`provider-catalog.ts`, `chat/*`, `selection-prompts.ts`,
+`transform-selection.ts`), `components/chat/*`, `settings/agents-section.tsx` (intent verified
+during implementation), README "Ask your notes" + "Private notes".
+**Status**: 🔲
 
-**Status**: ✅ Done (commit 392588d)
+### Phase 17 — Audio memos
+**Goal**: Record audio, transcribe via configured provider, insert into the daily note.
+**Tests first**:
+- `AudioMemoTests`: recording file lands at `audio-memos/<timestamp>.m4a`; transcript inserted into
+  today's daily note in reference format (heading + text) via mocked `TranscriptionProvider`;
+  `TranscriptionRequestTests` (OpenAI-compatible `/audio/transcriptions`, multipart encoding) with
+  URLProtocol mock; language/format/prompt settings honored; `private` daily note guard.
+**Deliverables**: `AudioMemoRecorder` (AVAudioRecorder), `TranscriptionClient`, mic UI in daily view
++ menu bar command, transcription settings section.
+**Reference anchors**: `core/src/ai/transcribe*.ts`, `components/audio-memo/*`, `plugins/tauri-plugin-recording`.
+**Status**: 🔲
 
----
+### Phase 18 — Templates
+**Goal**: `templates/` folder drives note creation and insertion.
+**Tests first**:
+- `TemplateTests`: templates discovered from `templates/*.md`, excluded from All Notes/search
+  surfaces; "New note from template" seeds body + keeps id frontmatter; insert-template appends to
+  current note; placeholder rules verified against reference (`docs/porting/note-templates.md`).
+**Deliverables**: `TemplateStore`, template picker (⌘⇧T), settings section.
+**Reference anchors**: `graph/paths.ts` (`TEMPLATES_DIR`), `editor/use-template-slash-items.ts`,
+`docs/porting/note-templates.md`.
+**Status**: 🔲
 
-### Phase 8 — SwiftUI App UI (three-pane shell, editor, search, graph, settings)
-**Goal**: Full working macOS UI matching reflect-open design system; native macOS target (not Catalyst).
-**Deliverables**:
-- `Sources/App/Theme.swift` — design tokens (indigo accent, cool-gray neutrals, 4px grid, radii)
-- `Sources/App/ReflectApp.swift` — `@main` + `@Observable @MainActor AppState` + menu commands
-- `Sources/App/SidebarView.swift` — sunken sidebar: daily/notes/graph/search nav, note list, tag filter
-- `Sources/App/WorkspaceView.swift` — raised note pane: daily stream, markdown editor + rich render, search results, empty states
-- `Sources/App/GraphView.swift` — canvas graph (nodes/edges, connected components, click-to-navigate)
-- `Sources/App/SettingsView.swift` — BYOK provider/key/model, git sync status, about
-- `Reflect.xcodeproj/project.xcproj` — 3 native-macOS targets: `Reflect` (framework), `ReflectApp` (application), `CoreTests` (bundle)
-- `SDKROOT: macosx`, `MACOSX_DEPLOYMENT_TARGET: 27.0`, `NSPrincipalClass: NSApplication` (fixes iPad/Catalyst mislabel)
+### Phase 19 — Notes surfaces: All Notes, pinned, trash, context sidebar
+**Goal**: Reference-grade note management surfaces.
+**Tests first**:
+- `AllNotesTests`: dense list model (title, snippet, tags, updated), query/tag filtering,
+  multi-select delete.
+- `PinnedTests`: `pinned: true|<number>` frontmatter ordering, pin/unpin writes frontmatter,
+  pinned shelf in sidebar.
+- `TrashTests`: delete → OS trash (D8), delete confirmation for managed + adopted notes.
+**Deliverables**: `AllNotesView` (replaces sidebar-only list as a route), pinned shelf, context
+sidebar polish (metadata/tags/links/backlinks/pin/delete), open-note-in-new-window (macOS
+multi-window via `WindowGroup(for:)` + note window route).
+**Reference anchors**: `components/all-notes/*`, `sidebar/*`, `note-window-content.tsx`,
+`docs/multi-window.md`, V1 overview "Note Context Sidebar".
+**Status**: 🔲
 
-**Status**: ✅ Done
+### Phase 20 — Sync: git + iCloud
+**Goal**: Versioned backup via git remote; iCloud-folder graphs with conflict handling; wire the
+existing primitives into the UI.
+**Tests first**:
+- `GitSyncTests` (extend): remote add/fetch/push/pull against a local bare remote; HTTPS remotes
+  with a user-provided GitHub personal-access token (documented deviation: the reference uses a
+  GitHub OAuth app; PAT achieves the same user-owned-remote outcome without OAuth infrastructure);
+  committer identity from settings (no hardcoded `Test`); auto-commit on interval; merge-conflict
+  detection surfaces a notice; `private` notes are synced (local-only privacy, not sync exclusion).
+- `iCloudConflictTests` (extend): detect on load + watcher; resolution actions keep-mine /
+  keep-theirs / keep-both (`<name>.conflict.md`); banner UI state machine.
+**Deliverables**: settings Sync section (init, remote, push/pull buttons with real behavior, status,
+committer identity), `SyncEngine` (debounced auto-commit), conflict banner + `ConflictNoteView`,
+iCloud entitlements file + container `iCloud.reflect-app` (document signing requirement).
+**Reference anchors**: `core/src/sync/*` (engine, github), `components/conflict-note-view.tsx`,
+`note-conflict-banner.tsx`, `docs/icloud-sync.md`, `docs/generic-git-remotes.md`.
+**Status**: 🔲
 
----
+### Phase 21 — Import / export / backups
+**Goal**: User-owned archives (V1 principle: export is part of the trust model).
+**Tests first**:
+- `ExportTests`: Markdown ZIP of the graph via `ditto -c -k --keepParent` (zero-dep), Reflect-JSON
+  export (path/title/content/frontmatter), assets included.
+- `ImportTests`: import a Markdown folder/ZIP (id/frontmatter preserved; missing id → generated);
+  import legacy Reflect **V1** JSON exports and this repo's pre-Phase-10 JSON store, both
+  idempotent; import into existing graph dedupes by id.
+- `BackupTests`: manual backup snapshot to `backups/<date>/`; scheduled daily backup setting.
+**Deliverables**: `ExportService`, `ImportService`, `BackupService`, settings Import/Export/Backups
+sections.
+**Reference anchors**: V1 overview imports/exports section; `components/settings/import-section.tsx`,
+`backup-section.tsx`.
+**Status**: 🔲
 
-### Phase 9 — UI / E2E Tests
-**Goal**: Thorough tests covering the full user-facing data flow the UI renders from.
-**Deliverables**:
-- `Tests/CoreTests/UIStateTests.swift` — 12 E2E tests: note lifecycle, daily idempotency, delete, tag aggregation, wiki-link navigation, FTS search + remove, graph nodes/edges/components, markdown render, disk persistence, git sync flow
+### Phase 22 — Multiple graphs
+**Goal**: Graphs are workspaces; users can have several and switch.
+**Tests first**:
+- `GraphRegistryTests`: register/open/switch graph folders (security-scoped bookmarks), names,
+  recents; switching swaps stores cleanly; per-graph settings (color) persist.
+**Deliverables**: `GraphRegistry`, graph switcher in sidebar footer + ⌘K commands, new-graph flow.
+**Reference anchors**: `components/graph-chooser.tsx`, `graph-footer.tsx`.
+**Status**: 🔲
 
-**Status**: ✅ Done
+### Phase 23 — Design fidelity: dark mode + typography pass
+**Goal**: Match the reference design system in light **and** dark.
+**Tests first**:
+- `ThemeTests`: semantic colors resolve for both appearances; tokens match `design-system/tokens`
+  values (indigo ramp, coolgray ramp, radii 4/7/8/12, 4px spacing grid, type scale 12–24).
+**Deliverables**: adaptive `Theme` (Asset Catalog or programmatic dynamic providers), dark canvas
+(deep navy surfaces), Inter font if bundleable (OFL; else SF Pro — record decision), full-surface
+styling pass (sidebar sunken/raised editor/context pane), reduced-motion respect.
+**Reference anchors**: `design-system/tokens/{colors,typography,spacing}.css`, `styles.css`.
+**Status**: 🔲
+
+### Phase 24 — Editor polish: autocomplete, previews, find, attachments
+**Goal**: Editor UX parity: `[[` autocomplete, hover previews, find-in-note, attachments.
+**Tests first**:
+- `AutocompleteTests`: `[[` triggers entries ranked by foldKey on titles+aliases; insert rewrites
+  link text; escape cancels.
+- `HoverPreviewTests`: hover resolves target and renders first lines (macOS).
+- `FindInNoteTests`: ranges for query (case-folded), next/previous.
+- `AttachmentTests`: paste/drop writes into `assets/`, insertion `![[name.png]]`/markdown image,
+  attachment extensions whitelist (from reference), images render in preview with lightbox.
+**Deliverables**: editor autocomplete popup, hover preview popover, ⌘F find bar, attachment pipeline,
+inline-format rendering in preview (bold/italic/code/links/tasks/images), AI asset descriptions
+(opt-in `describeAssets`), print support.
+**Reference anchors**: `editor/use-editor-autocomplete.ts`, `use-wiki-link-hover-preview.tsx`,
+`note-find-bar.tsx`, `graph/assets.ts`, `editor/use-note-attachments.ts`, `core/src/ai/describe-asset.ts`.
+**Status**: 🔲
+
+### Phase 25 — Calendar context (EventKit)
+**Goal**: Daily notes can show today's calendar events and insert meeting blocks (the reference's
+calendar integration, macOS EventKit).
+**Tests first**:
+- `CalendarContextTests`: event fetch behind a protocol (mock events); untitled events and BUSY
+  placeholders dropped (reference rule); events sorted by start then title; event list renders on
+  the daily view for the selected date; "insert meeting" appends a formatted block with attendee
+  backlinks; disabled until the user grants calendar access + enables the setting (settings field).
+**Deliverables**: `CalendarProvider` protocol + `EventKitCalendarProvider`, daily-view calendar
+section, insert-meeting action, settings (enabled, calendar ids).
+**Reference anchors**: `core/src/calendar/*` (`events.test.ts` rules), `components/settings/calendar-integration-field.tsx`,
+mobile `calendar-strip.tsx` / `day-carousel.tsx` (date navigation parity).
+**Status**: 🔲
+
+### Phase 26 — iOS/iPadOS app
+**Goal**: The GOAL's secondary platform: same graph, adaptive UI.
+**Tests first**:
+- Core test suite green on iOS simulator (`xcodebuild -destination 'platform=iOS Simulator'`).
+- `MobileNavTests`: tab model (Daily / Notes / Search / Settings), daily capture menu appends to
+  today's note, share-in (new note from shared text).
+**Deliverables**: `ReflectMobile` app target (xcodeproj), adaptive `Scene` (navigationSplitView on
+iPad, TabView on iPhone), iCloud graph folder picker, mobile settings subset.
+**Reference anchors**: `apps/desktop/src/mobile/*` (shell, tab bar, daily capture), `docs/reflect-v1-mobile-overview.md`.
+**Status**: 🔲
+
+### Phase 27 — CLI (`reflect`)
+**Goal**: `reflect today | search | show` over the same graph (agents/scripts).
+**Tests first**:
+- `CLITests`: `today` prints/creates today's path; `search <q>` prints ranked results;
+  `show <title>` prints content; `open <path>`; `--graph <dir>` and `REFLECT_GRAPH` env override;
+  non-zero exit on missing graph.
+**Deliverables**: `ReflectCLI` executable target (hand-rolled arg parsing, zero deps).
+**Reference anchors**: `apps/cli/*`, `docs/cli.md`.
+**Status**: 🔲
+
+### Phase 28 — Deep links + capture receiver
+**Goal**: `reflect://` URL scheme: open/append/create; receive browser-capture payloads (the
+Chrome extension itself stays JavaScript — out of Swift scope — but the receiving contract is ours).
+**Tests first**:
+- `DeepLinkTests`: `reflect://note?title=`, `reflect://daily?append=`, `reflect://capture?url=&text=`,
+`reflect://new?title=&body=` — parse → action; untrusted input sanitization; capture creates a link
+note in today's daily note.
+**Deliverables**: URL scheme registration, `DeepLinkRouter`, settings for capture defaults.
+**Reference anchors**: `docs/deep-links.md`, `apps/extension/*`, `apps/native-host/*`.
+**Status**: 🔲
+
+### Phase 29 — Parity audit, performance, hardening, release
+**Goal**: Sweep the reference feature list vs the app; close gaps; make it shippable.
+**Tests first**:
+- `ParityAuditTests`: scripted checklist from reference README features (daily, links+backlinks,
+⌘K search, ⌘J AI w/ citations, private notes, audio memos, sync choices, CLI) — each mapped to a
+test or an explicit documented deviation.
+- `PerformanceTests`: 10k-note graph loads < 2 s; FTS reindex < 2 s; palette keystroke latency.
+**Deliverables**: accessibility pass (VoiceOver labels, keyboard navigation), app icon, error
+alerts audit, README for this repo, E2E expansion, changelog. Update GOAL checklist.
+Documented deviations to record (V1-only or non-Swift scope, not defects): no graph encryption /
+accounts / billing / paywall (plain local files by design); Chrome extension & native host remain
+JavaScript (we ship the capture receiver); legacy-V1 server features (publishing, Firestore,
+admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
+**Status**: 🔲
 
 ---
 
@@ -147,19 +383,31 @@ Repo: git@orangepi:bot/reflect.git
 
 | Phase | Status | Tests | Commit |
 |---|---|---|---|
-| 0 — Scaffold | ✅ | 1 | f14455f |
-| 1 — Core Notes + Daily | ✅ | 13 | 36be37d |
-| 2 — Markdown + Wiki + Tags | ✅ | 44 | e96c81e |
-| 3 — FTS Search | ✅ | 52 | e966ca4 |
-| 4 — Semantic Search + BYOK | ✅ | 58 | d5cc2b9 |
-| 5 — Graph View | ✅ | 65 | f674a2b |
-| 6 — Git Sync | ✅ | 70 | 355fde3 |
-| 7 — iCloud Sync | ✅ | 76 | 392588d |
-| 8 — SwiftUI App UI | ✅ | — | (this commit) |
-| 9 — UI / E2E Tests | ✅ | 102 total | (this commit) |
+| 0–9 (history) | ✅ | 88 | 4e9e0ac |
+| 10 — Markdown graph data model | 🔲 | — | — |
+| 11 — App rewiring + editor correctness | 🔲 | — | — |
+| 12 — Backlinks, aliases, watcher | 🔲 | — | — |
+| 13 — Command palette | 🔲 | — | — |
+| 14 — Search + semantic (real) | 🔲 | — | — |
+| 15 — Tasks | 🔲 | — | — |
+| 16 — AI BYOK (chat, prompts, privacy) | 🔲 | — | — |
+| 17 — Audio memos | 🔲 | — | — |
+| 18 — Templates | 🔲 | — | — |
+| 19 — All Notes / pinned / trash / windows | 🔲 | — | — |
+| 20 — Sync (git + iCloud) | 🔲 | — | — |
+| 21 — Import / export / backups | 🔲 | — | — |
+| 22 — Multiple graphs | 🔲 | — | — |
+| 23 — Dark mode + design fidelity | 🔲 | — | — |
+| 24 — Editor polish | 🔲 | — | — |
+| 25 — Calendar context (EventKit) | 🔲 | — | — |
+| 26 — iOS/iPadOS | 🔲 | — | — |
+| 27 — CLI | 🔲 | — | — |
+| 28 — Deep links + capture | 🔲 | — | — |
+| 29 — Parity audit + release | 🔲 | — | — |
 
-**Total: 102 tests, all passing (76 core + 12 e2e + 14 UI-state).**
-
-## Verification
-- `xcodebuild -scheme ReflectApp -destination "platform=macOS" build` → BUILD SUCCEEDED (native macOS app)
-- `xcodebuild -scheme CoreTests -destination "platform=macOS" test` → TEST SUCCEEDED (102 tests)
+## Verification (every phase)
+```bash
+swift test                                   # all suites green
+xcodebuild -scheme ReflectApp -destination "platform=macOS" build   # BUILD SUCCEEDED
+git add -A && git commit -m "Phase N: ..." && git push origin main
+```
