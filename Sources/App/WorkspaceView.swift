@@ -39,6 +39,9 @@ struct DailyView: View {
         VStack(spacing: 0) {
             dailyHeader
             Divider()
+            CalendarSectionView()
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
             if appState.selectedNote != nil {
                 TextEditor(text: $bodyText)
                     .font(.system(size: 16, design: .serif))

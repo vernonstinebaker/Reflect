@@ -378,7 +378,11 @@ calendar integration, macOS EventKit).
 section, insert-meeting action, settings (enabled, calendar ids).
 **Reference anchors**: `core/src/calendar/*` (`events.test.ts` rules), `components/settings/calendar-integration-field.tsx`,
 mobile `calendar-strip.tsx` / `day-carousel.tsx` (date navigation parity).
-**Status**: 🔲
+**Status**: ✅ Done (macOS). CalendarContext v1 display rules (drop untitled/BUSY-block/all-day/
+canceled/declined, dedupe by id, sort start-then-title) ported and tested; MeetingBlock insertion
+with attendee backlinks; EventKitCalendarProvider (lazy authorization, calendar-id filtering) on
+the daily view with insert buttons; settings toggle + usage description. (Daily date navigation
+itself shipped in Phase 11.)
 
 ### Phase 26 — iOS/iPadOS app
 **Goal**: The GOAL's secondary platform: same graph, adaptive UI.
@@ -449,7 +453,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 22 — Multiple graphs | ✅ | 215 total | (this commit) |
 | 23 — Dark mode + design fidelity | ✅ | 219 total | (this commit) |
 | 24 — Editor polish | ✅ | 230 total | (this commit) |
-| 25 — Calendar context (EventKit) | 🔲 | — | — |
+| 25 — Calendar context (EventKit) | ✅ | 236 total | (this commit) |
 | 26 — iOS/iPadOS | 🔲 | — | — |
 | 27 — CLI | 🔲 | — | — |
 | 28 — Deep links + capture | 🔲 | — | — |
