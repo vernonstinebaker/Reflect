@@ -411,7 +411,10 @@ Deep links / share-in / capture receiver for iOS remain in Phase 28.
   non-zero exit on missing graph.
 **Deliverables**: `ReflectCLI` executable target (hand-rolled arg parsing, zero deps).
 **Reference anchors**: `apps/cli/*`, `docs/cli.md`.
-**Status**: 🔲
+**Status**: ✅ Done. `ReflectCLI` engine in the library (headless-tested: today creates/prints the
+daily path, search reindexes + prints path<TAB>title, show/open by foldKey title or path, notes
+list, help, unknown-command errors with exit 1); thin `ReflectCLI` executable target
+(Sources/ReflectCLI); REFLECT_GRAPH env override; smoke-tested end-to-end against a temp graph.
 
 ### Phase 28 — Deep links + capture receiver
 **Goal**: `reflect://` URL scheme: open/append/create; receive browser-capture payloads (the
@@ -463,7 +466,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 24 — Editor polish | ✅ | 230 total | (this commit) |
 | 25 — Calendar context (EventKit) | ✅ | 236 total | (this commit) |
 | 26 — iOS/iPadOS | ✅ | 236 total | (this commit) |
-| 27 — CLI | 🔲 | — | — |
+| 27 — CLI | ✅ | 242 total | (this commit) |
 | 28 — Deep links + capture | 🔲 | — | — |
 | 29 — Parity audit + release | 🔲 | — | — |
 

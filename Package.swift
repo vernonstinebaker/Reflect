@@ -17,6 +17,11 @@ let package = Package(
             dependencies: ["Reflect"],
             path: "Sources/App"
         ),
+        .executableTarget(
+            name: "ReflectCLI",
+            dependencies: ["Reflect"],
+            path: "Sources/ReflectCLI"
+        ),
         .testTarget(
             name: "CoreTests",
             dependencies: ["Reflect"],
