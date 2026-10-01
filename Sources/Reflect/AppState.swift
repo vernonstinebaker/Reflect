@@ -41,6 +41,7 @@ public final class AppState {
     public var showPalette = false
     public var showShortcuts = false
     public var showChat = false
+    public var showTemplatePicker = false
     public var selectedDate: Date
     public var errorMessage: String?
     public var saveDebounce: Duration = .milliseconds(300)
