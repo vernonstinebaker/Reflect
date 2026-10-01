@@ -239,7 +239,11 @@ the editor (needs editor selection plumbing).
 **Deliverables**: `AudioMemoRecorder` (AVAudioRecorder), `TranscriptionClient`, mic UI in daily view
 + menu bar command, transcription settings section.
 **Reference anchors**: `core/src/ai/transcribe*.ts`, `components/audio-memo/*`, `plugins/tauri-plugin-recording`.
-**Status**: 🔲
+**Status**: ✅ Done. TranscriptionClient (OpenAI-compatible multipart, model/language/prompt fields,
+401/429 surfacing, prompt hint omitted for private daily notes); AudioMemo memo paths in
+audio-memos/<date-time>.m4a and transcript sections appended to the daily note with memo link;
+AVAudioRecorder controller + mic button in the daily header; transcription settings (model,
+language) in UserDefaults, key reuses the OpenAI BYOK key.
 
 ### Phase 18 — Templates
 **Goal**: `templates/` folder drives note creation and insertion.
@@ -411,7 +415,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 14 — Search + semantic (real) | ✅ | 168 total | (this commit) |
 | 15 — Tasks | ✅ | 175 total | (this commit) |
 | 16 — AI BYOK (chat, prompts, privacy) | ✅ | 188 total | (this commit) |
-| 17 — Audio memos | 🔲 | — | — |
+| 17 — Audio memos | ✅ | 193 total | (this commit) |
 | 18 — Templates | 🔲 | — | — |
 | 19 — All Notes / pinned / trash / windows | 🔲 | — | — |
 | 20 — Sync (git + iCloud) | 🔲 | — | — |

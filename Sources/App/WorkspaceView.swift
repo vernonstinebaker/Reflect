@@ -28,6 +28,7 @@ struct DailyView: View {
     @Environment(AppState.self) private var appState
     @State private var bodyText = ""
     @State private var loadedPath: String?
+    @State private var audio = AudioMemoController()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -103,6 +104,16 @@ struct DailyView: View {
                     .foregroundStyle(Theme.accent)
             }
             .buttonStyle(.plain)
+
+            Button {
+                audio.toggle(appState: appState)
+            } label: {
+                Image(systemName: audio.phase == .recording ? "stop.circle.fill" : "mic.circle")
+                    .font(.system(size: 14))
+                    .foregroundStyle(audio.phase == .recording ? Theme.indigo600 : Theme.textSecondary)
+            }
+            .buttonStyle(.plain)
+            .help(audio.phase == .recording ? "Stop and transcribe" : "Record a voice memo")
 
             Spacer()
 

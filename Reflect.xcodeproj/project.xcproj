@@ -28,6 +28,7 @@
             { "path": "CommandPaletteView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
             { "path": "TasksView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
             { "path": "ChatView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
+            { "path": "AudioMemoRecorder.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
           ],
         }, {
           "kind": "group",
@@ -39,6 +40,7 @@
             { "path": "EmbeddingProvider.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "TaskEngine.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "AI.swift", "target-membership": [ "Reflect/compile-sources" ] },
+            { "path": "Transcription.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "Palette.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "Frontmatter.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "GraphPaths.swift", "target-membership": [ "Reflect/compile-sources" ] },
@@ -74,7 +76,9 @@
             { "path": "EmbeddingProviderTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "TaskTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "AITests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
+            { "path": "AudioMemoTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "AITests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
+            { "path": "AudioMemoTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "FrontmatterTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "GraphPathTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "GraphStoreTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
@@ -155,6 +159,7 @@
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_KEY_CFBundleDisplayName": "Reflect",
+        "INFOPLIST_KEY_NSMicrophoneUsageDescription": "Reflect records voice memos you choose to record.",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
         "INFOPLIST_KEY_NSSupportsAutomaticGraphicsSwitching": "YES",
         "LD_RUNPATH_SEARCH_PATHS": [
