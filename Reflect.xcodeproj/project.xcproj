@@ -326,6 +326,13 @@
                 "Reflect/compile-sources",
                 "ReflectiOS/compile-sources"
               ]
+            },
+            {
+              "path": "CLI.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
             }
           ]
         }
@@ -575,6 +582,30 @@
             },
             {
               "path": "UIStateTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "CLITests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "DeepLinkTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "ParityTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "SyncTests.swift",
               "target-membership": [
                 "CoreTests/compile-sources"
               ]

@@ -48,12 +48,19 @@ public final class SearchIndex: @unchecked Sendable {
 
     public func reindexAll(notes: [GraphNote]) throws {
         guard let db else { throw SearchIndexError.dbNotOpen }
-        try execute("DELETE FROM notes_fts", bindings: [])
-        for note in notes {
-            try execute(
-                "INSERT INTO notes_fts (note_id, title, content) VALUES (?, ?, ?)",
-                bindings: [note.id, note.title, note.source]
-            )
+        try execute("BEGIN TRANSACTION", bindings: [])
+        do {
+            try execute("DELETE FROM notes_fts", bindings: [])
+            for note in notes {
+                try execute(
+                    "INSERT INTO notes_fts (note_id, title, content) VALUES (?, ?, ?)",
+                    bindings: [note.id, note.title, note.source]
+                )
+            }
+            try execute("COMMIT", bindings: [])
+        } catch {
+            try? execute("ROLLBACK", bindings: [])
+            throw error
         }
     }
 

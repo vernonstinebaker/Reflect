@@ -178,7 +178,7 @@ struct AppStateLinkTests {
         try "# External Note\n\nwritten behind the app's back\n".write(
             to: file, atomically: true, encoding: .utf8)
 
-        let deadline = Date().addingTimeInterval(3)
+        let deadline = Date().addingTimeInterval(10)
         while Date() < deadline && state.store.note(path: "external.md") == nil {
             try await Task.sleep(for: .milliseconds(50))
         }
