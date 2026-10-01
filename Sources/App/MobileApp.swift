@@ -33,14 +33,12 @@ struct MobileRootView: View {
                 DailyView()
                     .navigationTitle("Today")
                     .navigationBarTitleDisplayMode(.inline)
-                    .keyboardDoneBar()
             }
             .tabItem { Label("Daily", systemImage: "sun.max") }
             .tag(MobileTab.daily)
 
             NavigationStack {
                 MobileNotesView(selectedPath: $selectedNotePath)
-                    .keyboardDoneBar()
             }
             .tabItem { Label("Notes", systemImage: "doc.text") }
             .tag(MobileTab.notes)
@@ -49,7 +47,6 @@ struct MobileRootView: View {
                 TasksView()
                     .navigationTitle("Tasks")
                     .navigationBarTitleDisplayMode(.inline)
-                    .keyboardDoneBar()
             }
             .tabItem { Label("Tasks", systemImage: "checklist") }
             .tag(MobileTab.tasks)
@@ -58,7 +55,6 @@ struct MobileRootView: View {
                 SearchView()
                     .navigationTitle("Search")
                     .navigationBarTitleDisplayMode(.inline)
-                    .keyboardDoneBar()
             }
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
             .tag(MobileTab.search)
@@ -81,23 +77,6 @@ struct MobileRootView: View {
     }
 }
 
-extension View {
-    /// A "Done" accessory above the keyboard — the only reliable way to resign
-    /// the first responder from a TextEditor on iOS.
-    func keyboardDoneBar() -> some View {
-        toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") {
-                    UIApplication.shared.sendAction(
-                        #selector(UIResponder.resignFirstResponder),
-                        to: nil, from: nil, for: nil
-                    )
-                }
-            }
-        }
-    }
-}
 
 /// iPhone: list pushes the editor; iPad splits list and editor.
 struct MobileNotesView: View {

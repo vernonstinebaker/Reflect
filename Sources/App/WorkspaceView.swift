@@ -36,6 +36,7 @@ struct DailyView: View {
 #if os(macOS)
     @State private var audio = AudioMemoController()
 #endif
+    @FocusState private var editorFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -46,6 +47,7 @@ struct DailyView: View {
                 .padding(.top, 10)
             if appState.selectedNote != nil {
                 TextEditor(text: $bodyText)
+                    .focused($editorFocused)
                     .font(.system(size: 16, design: .serif))
                     .lineSpacing(6)
                     .scrollContentBackground(.hidden)
@@ -62,6 +64,17 @@ struct DailyView: View {
                 Text("No daily note for this day yet.")
                     .foregroundStyle(Theme.textMuted)
             }
+        }
+        .toolbar {
+            // Apple Notes pattern: a trailing nav-bar Done resigns the editor
+            // (iOS only; the header is fully visible on macOS).
+            #if os(iOS)
+            ToolbarItem(placement: .topBarTrailing) {
+                if editorFocused {
+                    Button("Done") { editorFocused = false }
+                }
+            }
+            #endif
         }
         .onAppear {
             appState.openDaily(date: appState.selectedDate)
@@ -157,6 +170,7 @@ struct NoteEditorView: View {
     @State private var showFind = false
     @State private var findQuery = ""
     @State private var findIndex = 0
+    @FocusState private var editorFocused: Bool
 
     private var autocompleteQuery: String? {
         isPreview ? nil : AutocompleteEngine.query(in: bodyText)
@@ -187,6 +201,15 @@ struct NoteEditorView: View {
                             onNext: { advanceFind() }
                         )
                     }
+                }
+                .toolbar {
+                    #if os(iOS)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if editorFocused {
+                            Button("Done") { editorFocused = false }
+                        }
+                    }
+                    #endif
                 }
                 .onAppear { loadIfNeeded(note) }
                 .onChange(of: appState.selectedPath) {
@@ -557,6 +580,15 @@ struct SearchView: View {
             TextField("Search notes...", text: Bindable(appState).searchQuery)
                 .font(.system(size: 14))
                 .textFieldStyle(.plain)
+                .submitLabel(.search)
+                .onSubmit {
+                    #if os(iOS)
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil, from: nil, for: nil
+                    )
+                    #endif
+                }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
