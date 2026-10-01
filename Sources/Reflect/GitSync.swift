@@ -43,17 +43,17 @@ public final class GitSync: @unchecked Sendable {
     }
 
     public func initRepo() throws {
-        try run(["init"])
+        _ = try run(["init"])
     }
 
     public func config(user: String, email: String) throws {
-        try run(["config", "user.name", user])
-        try run(["config", "user.email", email])
+        _ = try run(["config", "user.name", user])
+        _ = try run(["config", "user.email", email])
     }
 
     public func addAndCommit(message: String) throws {
-        try run(["add", "-A"])
-        try run(["commit", "-m", message])
+        _ = try run(["add", "-A"])
+        _ = try run(["commit", "-m", message])
     }
 
     public func log(limit: Int) throws -> [GitCommit] {
