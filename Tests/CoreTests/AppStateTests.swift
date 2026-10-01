@@ -139,3 +139,52 @@ struct AppStateTests {
     }
 }
 
+
+@Suite("AppState Links & Watching")
+@MainActor
+struct AppStateLinkTests {
+    @Test("openOrCreateLink creates unresolved links and navigates")
+    func openOrCreateLink() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-links-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        state.openOrCreateLink(target: "Ghost Topic")
+        #expect(state.selectedPath == "notes/ghost-topic.md")
+        #expect(FileManager.default.fileExists(
+            atPath: dir.appendingPathComponent("notes/ghost-topic.md").path))
+        #expect(state.store.resolve(title: "Ghost Topic") != nil)
+
+        // Existing targets navigate without creating a duplicate.
+        state.openOrCreateLink(target: "Ghost Topic")
+        #expect(state.selectedPath == "notes/ghost-topic.md")
+        #expect(state.store.notes.count == 1)
+
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test("watching keeps the store in sync with external edits")
+    func watchAndSync() async throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-sync-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+        state.startWatching()
+
+        let file = dir.appendingPathComponent("external.md")
+        try "# External Note\n\nwritten behind the app's back\n".write(
+            to: file, atomically: true, encoding: .utf8)
+
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline && state.store.note(path: "external.md") == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(state.store.note(path: "external.md")?.title == "External Note")
+        state.searchQuery = "behind"
+        #expect(state.searchResults.count == 1)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}

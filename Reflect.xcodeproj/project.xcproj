@@ -31,6 +31,8 @@
           "path": "Reflect",
           "children": [
             { "path": "AppState.swift", "target-membership": [ "Reflect/compile-sources" ] },
+            { "path": "BacklinkEngine.swift", "target-membership": [ "Reflect/compile-sources" ] },
+            { "path": "GraphWatcher.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "Frontmatter.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "GraphPaths.swift", "target-membership": [ "Reflect/compile-sources" ] },
             { "path": "GraphStore.swift", "target-membership": [ "Reflect/compile-sources" ] },
@@ -60,6 +62,7 @@
           "children": [
             { "path": "ScaffoldTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "AppStateTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
+            { "path": "BacklinkTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "FrontmatterTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "GraphPathTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
             { "path": "GraphStoreTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },

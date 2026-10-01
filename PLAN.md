@@ -153,7 +153,9 @@ context sidebar (snippets, click-to-open), `GraphWatcher` (`DispatchSource`, 250
 wiki-link click navigation in rendered preview.
 **Reference anchors**: `components/backlinks-panel.tsx`, `graph/resolve-existing-wiki-target.ts`,
 `markdown/subject-aliases.ts`.
-**Status**: 🔲
+**Status**: ✅ Done. Notes: `subjectAliases` protects `://` from the `//` divider; DispatchSource
+directory watching works (watcher fired at +0.05 s in tests); context sidebar shows backlinks with
+snippets plus an UNRESOLVED LINKS section that creates notes on click.
 
 ### Phase 13 — Command palette (⌘K) + keyboard UX
 **Goal**: ⌘K opens a palette that finds notes, tags, and actions (reference's search-as-palette).
@@ -391,7 +393,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 0–9 (history) | ✅ | 88 | 4e9e0ac |
 | 10 — Markdown graph data model | ✅ | 143 total | (this commit) |
 | 11 — App rewiring + editor correctness | ✅ | 138 total | (this commit) |
-| 12 — Backlinks, aliases, watcher | 🔲 | — | — |
+| 12 — Backlinks, aliases, watcher | ✅ | 149 total | (this commit) |
 | 13 — Command palette | 🔲 | — | — |
 | 14 — Search + semantic (real) | 🔲 | — | — |
 | 15 — Tasks | 🔲 | — | — |

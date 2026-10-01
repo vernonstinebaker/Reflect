@@ -59,5 +59,8 @@ struct ContentView: View {
         } message: {
             Text(appState.errorMessage ?? "")
         }
+        .onAppear {
+            appState.startWatching()
+        }
     }
 }
