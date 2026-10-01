@@ -92,24 +92,22 @@ struct SidebarView: View {
             .padding(.top, 8)
             .padding(.bottom, 4)
 
-            if visibleNotes.isEmpty {
-                Text(noteFilter.isEmpty ? "No notes yet" : "No matches")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textMuted)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 12)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 1) {
+            ScrollView {
+                LazyVStack(spacing: 1) {
+                    if visibleNotes.isEmpty {
+                        Text(noteFilter.isEmpty ? "No notes yet" : "No matches")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Theme.textMuted)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 12)
+                    } else {
                         ForEach(visibleNotes, id: \.path) { note in
                             noteRow(note)
                         }
                     }
-                    .padding(.horizontal, 8)
                 }
+                .padding(.horizontal, 8)
             }
-
-            filterField
         }
     }
 
