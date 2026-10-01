@@ -104,6 +104,11 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(appearanceScheme)
+        .onOpenURL { url in
+            if let link = DeepLinkRouter.parse(url) {
+                appState.handleDeepLink(link)
+            }
+        }
         .onAppear {
             appState.startWatching()
         }
