@@ -313,7 +313,10 @@ polish (engine primitives tested).
 sections.
 **Reference anchors**: V1 overview imports/exports section; `components/settings/import-section.tsx`,
 `backup-section.tsx`.
-**Status**: 🔲
+**Status**: ✅ Done. Reflect-JSON export/import (id-preserving, dedupe by id + title),
+Markdown-folder import (missing ids generated, idempotent), ZIP export/import via `/usr/bin/ditto`
+(zero deps), snapshots into hidden `.reflect-backups/<timestamp>/`; settings Import/Export/Backups
+section wired to panels.
 
 ### Phase 22 — Multiple graphs
 **Goal**: Graphs are workspaces; users can have several and switch.
@@ -430,7 +433,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 18 — Templates | ✅ | 198 total | (this commit) |
 | 19 — All Notes / pinned / trash / windows | ✅ | 203 total | (this commit) |
 | 20 — Sync (git + iCloud) | ✅ | 208 total | (this commit) |
-| 21 — Import / export / backups | 🔲 | — | — |
+| 21 — Import / export / backups | ✅ | 212 total | (this commit) |
 | 22 — Multiple graphs | 🔲 | — | — |
 | 23 — Dark mode + design fidelity | 🔲 | — | — |
 | 24 — Editor polish | 🔲 | — | — |
