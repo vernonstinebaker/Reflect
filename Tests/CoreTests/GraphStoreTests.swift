@@ -195,21 +195,20 @@ struct GraphStoreTests {
         try store.saveBody(path: alpha.path, body: "# Alpha\n\nedited body\n")
         #expect(store.notes.map(\.title) == ["Beta", "Alpha"], "edits must not reshuffle")
 
-        try store.reload()
-        #expect(store.notes.map(\.title).first == "Alpha", "reload re-sorts by recency")
+        try store.reload(preservingOrder: true)
+        #expect(store.notes.map(\.title) == ["Beta", "Alpha"], "watcher reloads preserve order")
         try? FileManager.default.removeItem(at: folder)
     }
 
-    @Test("private and pinned flags load from frontmatter")
+    @Test("private flag loads from frontmatter")
     func flags() throws {
         let folder = makeFolder()
         let root = folder.appendingPathComponent("notes", isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try "---\nid: abc\nprivate: true\npinned: true\n---\n\n# Secret\n".write(
+        try "---\nid: abc\nprivate: true\n---\n\n# Secret\n".write(
             to: root.appendingPathComponent("secret.md"), atomically: true, encoding: .utf8)
         let store = try GraphStore(folder: folder)
         let note = try #require(store.note(path: "notes/secret.md"))
         #expect(note.isPrivate)
-        #expect(note.pinned == .pinned)
     }
 }

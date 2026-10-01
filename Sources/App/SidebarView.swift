@@ -11,8 +11,7 @@ struct SidebarView: View {
             viewModeSection
             Divider()
             notesSection
-            Divider()
-            tagsSection
+            filterField
         }
         .background(Theme.surfaceSunken)
     }
@@ -93,34 +92,6 @@ struct SidebarView: View {
             .padding(.top, 8)
             .padding(.bottom, 4)
 
-            if !appState.pinnedNotes.isEmpty {
-                HStack(spacing: 4) {
-                    ForEach(appState.pinnedNotes.prefix(5), id: \.path) { note in
-                        Button {
-                            appState.selectedPath = note.path
-                            appState.viewMode = .notes
-                        } label: {
-                            HStack(spacing: 3) {
-                                Image(systemName: "pin.fill")
-                                    .font(.system(size: 7))
-                                Text(note.displayTitle)
-                                    .font(.system(size: 10, weight: .medium))
-                                    .lineLimit(1)
-                            }
-                            .foregroundStyle(Theme.accentSoftText)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(Theme.accentSoft))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, 2)
-                .padding(.bottom, 4)
-            }
-
             if visibleNotes.isEmpty {
                 Text(noteFilter.isEmpty ? "No notes yet" : "No matches")
                     .font(.system(size: 12))
@@ -172,38 +143,8 @@ struct SidebarView: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .background(Theme.surfaceSunken)
-    }
-
-    private var tagsSection: some View {
-        VStack(spacing: 4) {
-            Text("TAGS")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.textMuted)
-                .tracking(0.04)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-
-            if appState.allTags.isEmpty {
-                Text("No tags found")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textMuted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(appState.allTags, id: \.self) { tag in
-                            tagPill(tag)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                }
-            }
-        }
-        .padding(.bottom, 10)
     }
 
     private func sidebarItem(icon: String, label: String, mode: ViewMode) -> some View {
@@ -290,12 +231,6 @@ struct SidebarView: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button {
-                appState.togglePin(path: note.path)
-            } label: {
-                Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
-            }
-            Divider()
             Button(role: .destructive) {
                 appState.deleteNote(path: note.path)
             } label: {

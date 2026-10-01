@@ -128,26 +128,8 @@ struct MobileNotesView: View {
                         } label: {
                             Label("Delete", systemImage: "trash")
                         }
-                        Button {
-                            appState.togglePin(path: note.path)
-                        } label: {
-                            Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
-                        }
-                        .tint(.indigo)
                     }
-                    .contextMenu {
-                        Button {
-                            appState.togglePin(path: note.path)
-                        } label: {
-                            Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            appState.deleteNote(path: note.path)
-                        } label: {
-                            Label("Delete", systemImage: "trash")
-                        }
-                    }
+
                 }
             }
             .listStyle(.plain)

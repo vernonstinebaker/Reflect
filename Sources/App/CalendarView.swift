@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(AppKit)
+import AppKit
+#endif
 import EventKit
 import Reflect
 
@@ -11,12 +14,32 @@ final class EventKitCalendarProvider: CalendarProvider {
     private let settingsStore = CalendarSettingsStore()
     private var accessGranted: Bool?
 
+    var accessState: Bool? {
+        let status = EKEventStore.authorizationStatus(for: .event)
+        switch status {
+        case .fullAccess, .writeOnly: return true
+        case .denied, .restricted: return false
+        default: return nil
+        }
+    }
+
+    var authorizationDenied: Bool {
+        EKEventStore.authorizationStatus(for: .event) == .denied
+            || EKEventStore.authorizationStatus(for: .event) == .restricted
+    }
+
+    func requestAccess() async -> Bool {
+        let granted = await requestAccessIfNeeded()
+        accessGranted = granted
+        return granted
+    }
+
     func events(from start: Date, to end: Date) async throws -> [GraphCalendarEvent] {
         let settings = settingsStore.settings
         guard settings.enabled else { return [] }
 
         if accessGranted == nil {
-            accessGranted = await requestAccess()
+            accessGranted = EKEventStore.authorizationStatus(for: .event) == .fullAccess
         }
         guard accessGranted == true else { return [] }
 
@@ -45,7 +68,7 @@ final class EventKitCalendarProvider: CalendarProvider {
             .participantStatus
     }
 
-    private func requestAccess() async -> Bool {
+    private func requestAccessIfNeeded() async -> Bool {
         if #available(macOS 14.0, *) {
             return await withCheckedContinuation { continuation in
                 store.requestFullAccessToEvents { granted, _ in
@@ -66,18 +89,65 @@ struct CalendarSectionView: View {
     @Environment(AppState.self) private var appState
     @State private var events: [GraphCalendarEvent] = []
     @State private var provider: EventKitCalendarProvider?
+    @State private var granted: Bool?
     @State private var loadTask: Task<Void, Never>?
+    @State private var calendarSettings = CalendarSettingsStore()
 
     var body: some View {
         Group {
-            if shownEvents.isEmpty {
+            if !calendarSettings.settings.enabled {
                 EmptyView()
+            } else if provider?.authorizationDenied == true {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("CALENDAR")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(0.04)
+                        .foregroundStyle(Theme.textMuted)
+                    Text("Access denied in System Settings.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                    Button("Open Privacy Settings") {
+                        #if canImport(AppKit)
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
+                            NSWorkspace.shared.open(url)
+                        }
+                        #else
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                        #endif
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .buttonStyle(.plain)
+                }
+            } else if granted != true {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("CALENDAR")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(0.04)
+                        .foregroundStyle(Theme.textMuted)
+                    Button("Allow Calendar Access") {
+                        Task {
+                            granted = await provider?.requestAccess() == true
+                            await loadEvents()
+                        }
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+                    .buttonStyle(.plain)
+                }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("TODAY'S EVENTS")
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(0.04)
                         .foregroundStyle(Theme.textMuted)
+                    if shownEvents.isEmpty {
+                        Text("No events")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Theme.textMuted)
+                    }
                     ForEach(shownEvents) { event in
                         eventRow(event)
                     }
@@ -85,23 +155,29 @@ struct CalendarSectionView: View {
             }
         }
         .task(id: appState.selectedDate) {
-            loadTask?.cancel()
             if provider == nil {
                 provider = EventKitCalendarProvider()
             }
-            let start = appState.selectedDate
-            let end = start.addingTimeInterval(86_400)
-            let currentProvider = provider
-            loadTask = Task {
-                let fetched = (try? await currentProvider?.events(from: start, to: end)) ?? []
-                events = fetched ?? []
-            }
+            granted = provider?.accessState
+            await loadEvents()
         }
         .onDisappear { loadTask?.cancel() }
     }
 
     private var shownEvents: [GraphCalendarEvent] {
         CalendarContext.displayEvents(events)
+    }
+
+    private func loadEvents() async {
+        guard let provider, granted == true else { return }
+        loadTask?.cancel()
+        let start = appState.selectedDate
+        let end = start.addingTimeInterval(86_400)
+        loadTask = Task {
+            let fetched = (try? await provider.events(from: start, to: end)) ?? []
+            events = fetched
+        }
+        await loadTask?.value
     }
 
     private func eventRow(_ event: GraphCalendarEvent) -> some View {
