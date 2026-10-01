@@ -11,6 +11,10 @@ struct SettingsView: View {
     @State private var gitStatus: String = ""
     @State private var aiSettings = AIProviderSettings()
     @State private var aiStore = AIProviderSettingsStore()
+    @State private var gitName = UserDefaults.standard.string(forKey: "gitName") ?? ""
+    @State private var gitEmail = UserDefaults.standard.string(forKey: "gitEmail") ?? ""
+    @State private var gitRemote = UserDefaults.standard.string(forKey: "gitRemote") ?? ""
+    @State private var gitHasRemote = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -227,11 +231,41 @@ struct SettingsView: View {
                 Text(gitStatus)
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
-                Button("Check Status") {
-                    refreshGitStatus()
+                HStack {
+                    TextField("Your name", text: $gitName)
+                        .textFieldStyle(.roundedBorder)
+                        .controlSize(.small)
+                        .frame(width: 130)
+                    TextField("you@example.com", text: $gitEmail)
+                        .textFieldStyle(.roundedBorder)
+                        .controlSize(.small)
+                        .frame(width: 170)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                HStack {
+                    TextField("git remote URL (SSH or HTTPS)", text: $gitRemote)
+                        .textFieldStyle(.roundedBorder)
+                        .controlSize(.small)
+                    Text(gitHasRemote ? "✓" : "")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.accent)
+                }
+                HStack(spacing: 8) {
+                    Button("Check Status") {
+                        refreshGitStatus()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button("Commit & Push") {
+                        gitCommitAndPush()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    Button("Pull") {
+                        gitPull()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -283,8 +317,49 @@ struct SettingsView: View {
             } else {
                 gitStatus = "Repository is clean"
             }
+            gitHasRemote = (try? gitSync.remoteURL(name: "origin")) != nil
         } catch {
             gitStatus = "Not a git repository"
+        }
+    }
+
+    private func gitCommitAndPush() {
+        let gitSync = GitSync(directory: appState.store.folder)
+        do {
+            try gitSync.initRepo()
+            try gitSync.commit(
+                message: "Sync from Reflect \(DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .short))",
+                name: gitName.isEmpty ? "Reflect" : gitName,
+                email: gitEmail.isEmpty ? "reflect@localhost" : gitEmail
+            )
+            if !gitRemote.isEmpty {
+                if !gitHasRemote {
+                    try gitSync.addRemote(name: "origin", url: gitRemote)
+                }
+                try gitSync.push(remote: "origin", branch: try gitSync.currentBranch(), setUpstream: true)
+                gitStatus = "Committed and pushed."
+            } else {
+                gitStatus = "Committed locally (no remote configured)."
+            }
+            UserDefaults.standard.set(gitName, forKey: "gitName")
+            UserDefaults.standard.set(gitEmail, forKey: "gitEmail")
+            UserDefaults.standard.set(gitRemote, forKey: "gitRemote")
+        } catch {
+            gitStatus = "Sync failed: \(error.localizedDescription)"
+        }
+        refreshGitStatus()
+    }
+
+    private func gitPull() {
+        let gitSync = GitSync(directory: appState.store.folder)
+        do {
+            let branch = try gitSync.currentBranch()
+            try gitSync.pull(remote: "origin", branch: branch)
+            try appState.store.reload()
+            appState.reindex()
+            gitStatus = "Pulled from origin/\(branch)."
+        } catch {
+            gitStatus = "Pull failed: \(error.localizedDescription)"
         }
     }
 }
