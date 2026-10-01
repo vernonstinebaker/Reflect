@@ -33,12 +33,14 @@ struct MobileRootView: View {
                 DailyView()
                     .navigationTitle("Today")
                     .navigationBarTitleDisplayMode(.inline)
+                    .keyboardDoneBar()
             }
             .tabItem { Label("Daily", systemImage: "sun.max") }
             .tag(MobileTab.daily)
 
             NavigationStack {
                 MobileNotesView(selectedPath: $selectedNotePath)
+                    .keyboardDoneBar()
             }
             .tabItem { Label("Notes", systemImage: "doc.text") }
             .tag(MobileTab.notes)
@@ -47,6 +49,7 @@ struct MobileRootView: View {
                 TasksView()
                     .navigationTitle("Tasks")
                     .navigationBarTitleDisplayMode(.inline)
+                    .keyboardDoneBar()
             }
             .tabItem { Label("Tasks", systemImage: "checklist") }
             .tag(MobileTab.tasks)
@@ -55,6 +58,7 @@ struct MobileRootView: View {
                 SearchView()
                     .navigationTitle("Search")
                     .navigationBarTitleDisplayMode(.inline)
+                    .keyboardDoneBar()
             }
             .tabItem { Label("Search", systemImage: "magnifyingglass") }
             .tag(MobileTab.search)
@@ -67,8 +71,30 @@ struct MobileRootView: View {
             .tabItem { Label("Settings", systemImage: "gearshape") }
             .tag(MobileTab.settings)
         }
+        // The tab bar stays put while the keyboard is up; text content slides
+        // under it instead of the whole shell (tab bar included) being pushed
+        // off screen with no way back.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
             appState.openToday()
+        }
+    }
+}
+
+extension View {
+    /// A "Done" accessory above the keyboard — the only reliable way to resign
+    /// the first responder from a TextEditor on iOS.
+    func keyboardDoneBar() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil, from: nil, for: nil
+                    )
+                }
+            }
         }
     }
 }
