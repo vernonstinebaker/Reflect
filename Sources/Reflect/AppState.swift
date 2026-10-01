@@ -124,6 +124,38 @@ public final class AppState {
         }
     }
 
+    public func openOrCreateLink(target: String) {
+        let trimmed = target.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        if let note = store.resolve(title: trimmed) {
+            selectedPath = note.path
+            viewMode = .notes
+            return
+        }
+        do {
+            let note = try store.createNote(title: trimmed)
+            selectedPath = note.path
+            viewMode = .notes
+            try searchIndex.index(note: note)
+        } catch {
+            errorMessage = "Could not create the linked note: \(error.localizedDescription)"
+        }
+    }
+
+    private var watcher: GraphWatcher?
+
+    public func startWatching() {
+        guard watcher == nil else { return }
+        watcher = try? GraphWatcher(folder: store.folder, debounce: 0.25) { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.drainPendingSaves()
+                try? self.store.reload()
+                self.reindex()
+            }
+        }
+    }
+
     // MARK: - Daily notes
 
     public func openToday() {

@@ -494,24 +494,53 @@ struct ContextSidebarView: View {
                     }
                 }
 
-                let backlinks = appState.store.notes.filter { other in
-                    other.path != note.path
-                        && WikiLink.parseAll(from: other.source).contains { link in
-                            appState.store.resolve(title: link.target)?.path == note.path
-                        }
-                }
+                let backlinks = BacklinkEngine.backlinks(to: note, store: appState.store)
                 if !backlinks.isEmpty {
                     contextSection(title: "BACKLINKS") {
-                        VStack(alignment: .leading, spacing: 4) {
-                            ForEach(backlinks, id: \.path) { source in
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(backlinks) { backlink in
                                 Button {
-                                    appState.selectedPath = source.path
+                                    appState.selectedPath = backlink.sourcePath
                                     appState.viewMode = .notes
                                 } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "arrow.down.left")
+                                                .font(.system(size: 10))
+                                            Text(backlink.sourceTitle)
+                                                .font(.system(size: 12, weight: .medium))
+                                            if backlink.count > 1 {
+                                                Text("\(backlink.count)")
+                                                    .font(.system(size: 10))
+                                                    .foregroundStyle(Theme.textMuted)
+                                            }
+                                            Spacer()
+                                        }
+                                        .foregroundStyle(Theme.accent)
+                                        Text(backlink.snippet)
+                                            .font(.system(size: 11))
+                                            .foregroundStyle(Theme.textSecondary)
+                                            .lineLimit(2)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+
+                let unresolved = unresolvedLinks(for: note)
+                if !unresolved.isEmpty {
+                    contextSection(title: "UNRESOLVED LINKS") {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(unresolved, id: \.self) { target in
+                                Button {
+                                    appState.openOrCreateLink(target: target)
+                                } label: {
                                     HStack(spacing: 6) {
-                                        Image(systemName: "arrow.down.left")
+                                        Image(systemName: "plus.circle")
                                             .font(.system(size: 10))
-                                        Text(source.displayTitle)
+                                        Text(target)
                                             .font(.system(size: 12))
                                         Spacer()
                                     }
@@ -533,6 +562,18 @@ struct ContextSidebarView: View {
             }
             .padding(.horizontal, 16)
         }
+    }
+
+    private func unresolvedLinks(for note: GraphNote) -> [String] {
+        var seen = Set<String>()
+        var unresolved: [String] = []
+        for link in WikiLink.parseAll(from: note.source) where !seen.contains(link.target.lowercased()) {
+            seen.insert(link.target.lowercased())
+            if appState.store.resolve(title: link.target) == nil {
+                unresolved.append(link.target)
+            }
+        }
+        return unresolved
     }
 
     private func contextSection(title: String, @ViewBuilder content: () -> some View) -> some View {

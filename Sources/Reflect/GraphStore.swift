@@ -260,18 +260,18 @@ public final class GraphStore {
     }
 
     public func resolve(title: String) -> GraphNote? {
+        func keys(for note: GraphNote, folded: (String) -> String) -> [String] {
+            [note.title] + note.aliases + NoteSource.subjectAliases(note.title)
+        }
+        func matches(_ note: GraphNote, key: String, fold: (String) -> String) -> Bool {
+            keys(for: note, folded: fold).contains { fold($0) == key && !key.isEmpty }
+        }
         let key = NoteSource.foldKey(title)
-        if let exact = notes.first(where: {
-            NoteSource.foldKey($0.title) == key
-                || $0.aliases.contains { NoteSource.foldKey($0) == key }
-        }) {
+        if let exact = notes.first(where: { matches($0, key: key, fold: NoteSource.foldKey) }) {
             return exact
         }
         let fallback = NoteSource.foldKey(fallbackFolded(title))
-        let loose = notes.filter {
-            NoteSource.foldKey(fallbackFolded($0.title)) == fallback
-                || $0.aliases.contains { NoteSource.foldKey(fallbackFolded($0)) == fallback }
-        }
+        let loose = notes.filter { matches($0, key: fallback, fold: { NoteSource.foldKey(fallbackFolded($0)) }) }
         return loose.count == 1 ? loose[0] : nil
     }
 
