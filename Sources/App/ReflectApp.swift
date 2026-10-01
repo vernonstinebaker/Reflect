@@ -40,6 +40,7 @@ struct ReflectApp: App {
 
 struct ContentView: View {
     @Environment(AppState.self) private var appState
+    @AppStorage("appearance") private var appearance = "system"
 
     var body: some View {
         HStack(spacing: 0) {
@@ -102,8 +103,17 @@ struct ContentView: View {
                 .environment(appState)
             }
         }
+        .preferredColorScheme(appearanceScheme)
         .onAppear {
             appState.startWatching()
+        }
+    }
+
+    private var appearanceScheme: ColorScheme? {
+        switch appearance {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
         }
     }
 }

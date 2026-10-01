@@ -338,7 +338,11 @@ folder chooser; switching rewires stores, reindexes, and lands in today's note.
 (deep navy surfaces), Inter font if bundleable (OFL; else SF Pro — record decision), full-surface
 styling pass (sidebar sunken/raised editor/context pane), reduced-motion respect.
 **Reference anchors**: `design-system/tokens/{colors,typography,spacing}.css`, `styles.css`.
-**Status**: 🔲
+**Status**: ✅ Done. Theme moved to the library as testable token tables
+(`ThemeColorKey`/`RGBA`/`Theme.rgba`): light mirrors the reference near-white canvas + indigo-600
+brand; dark is the deep-navy canvas (0x111827 surfaces, indigo-500 brand) per the reference's
+"dark-mode brand" comment; dynamic colors via NSColor dynamic providers; Appearance setting
+(System/Light/Dark) in settings + preferredColorScheme on the shell.
 
 ### Phase 24 — Editor polish: autocomplete, previews, find, attachments
 **Goal**: Editor UX parity: `[[` autocomplete, hover previews, find-in-note, attachments.
@@ -437,7 +441,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 20 — Sync (git + iCloud) | ✅ | 208 total | (this commit) |
 | 21 — Import / export / backups | ✅ | 212 total | (this commit) |
 | 22 — Multiple graphs | ✅ | 215 total | (this commit) |
-| 23 — Dark mode + design fidelity | 🔲 | — | — |
+| 23 — Dark mode + design fidelity | ✅ | 219 total | (this commit) |
 | 24 — Editor polish | 🔲 | — | — |
 | 25 — Calendar context (EventKit) | 🔲 | — | — |
 | 26 — iOS/iPadOS | 🔲 | — | — |
