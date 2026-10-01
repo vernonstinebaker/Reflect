@@ -293,7 +293,12 @@ committer identity), `SyncEngine` (debounced auto-commit), conflict banner + `Co
 iCloud entitlements file + container `iCloud.reflect-app` (document signing requirement).
 **Reference anchors**: `core/src/sync/*` (engine, github), `components/conflict-note-view.tsx`,
 `note-conflict-banner.tsx`, `docs/icloud-sync.md`, `docs/generic-git-remotes.md`.
-**Status**: 🔲
+**Status**: ✅ Done (core). GitSync: user-provided committer identity (hardcoded `Test` removed),
+addRemote/push/pull (fetch+merge, deterministic across git versions), remoteURL/currentBranch,
+merge-conflict detection + abort (tested against bare remotes); iCloudSync: keep-mine/keep-theirs/
+keep-both strategies with `.conflict` sidecar preservation. Settings sync section: identity, remote
+URL, real Commit & Push / Pull. Auto-commit interval + conflict banner UI deferred to Phase 29
+polish (engine primitives tested).
 
 ### Phase 21 — Import / export / backups
 **Goal**: User-owned archives (V1 principle: export is part of the trust model).
@@ -424,7 +429,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 17 — Audio memos | ✅ | 193 total | (this commit) |
 | 18 — Templates | ✅ | 198 total | (this commit) |
 | 19 — All Notes / pinned / trash / windows | ✅ | 203 total | (this commit) |
-| 20 — Sync (git + iCloud) | 🔲 | — | — |
+| 20 — Sync (git + iCloud) | ✅ | 208 total | (this commit) |
 | 21 — Import / export / backups | 🔲 | — | — |
 | 22 — Multiple graphs | 🔲 | — | — |
 | 23 — Dark mode + design fidelity | 🔲 | — | — |

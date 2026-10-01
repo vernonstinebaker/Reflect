@@ -56,6 +56,50 @@ public final class GitSync: @unchecked Sendable {
         _ = try run(["commit", "-m", message])
     }
 
+    public func commit(message: String, name: String, email: String) throws {
+        _ = try run(["add", "-A"])
+        _ = try run(["commit", "-m", message], committerName: name, committerEmail: email)
+    }
+
+    public func addRemote(name: String, url: String) throws {
+        _ = try run(["remote", "add", name, url])
+    }
+
+    public func push(remote: String, branch: String, setUpstream: Bool) throws {
+        var args = ["push"]
+        if setUpstream {
+            args += ["-u"]
+        }
+        args += [remote, branch]
+        _ = try run(args)
+    }
+
+    public func pull(remote: String, branch: String) throws {
+        _ = try run(["fetch", remote, branch])
+        _ = try run(["merge", "FETCH_HEAD", "--no-edit"])
+    }
+
+    public func remoteURL(name: String) throws -> String? {
+        let output = try run(["remote", "get-url", name])
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    public func currentBranch() throws -> String {
+        let output = try run(["symbolic-ref", "--short", "HEAD"])
+        return output.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    public func hasMergeConflict() -> Bool {
+        _ = try? run(["status"])
+        let mergeHeads = directory.appendingPathComponent(".git/MERGE_HEAD")
+        return FileManager.default.fileExists(atPath: mergeHeads.path)
+    }
+
+    public func abortMerge() throws {
+        _ = try run(["merge", "--abort"])
+    }
+
     public func log(limit: Int) throws -> [GitCommit] {
         guard FileManager.default.fileExists(atPath: directory.appendingPathComponent(".git").path) else {
             throw GitSyncError.notAGitRepo
@@ -108,7 +152,25 @@ public final class GitSync: @unchecked Sendable {
         )
     }
 
-    private func run(_ args: [String]) throws -> String {
+    static func runGit(_ args: [String]) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        process.arguments = args
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        process.standardOutput = outPipe
+        process.standardError = errPipe
+        try process.run()
+        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
+        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            throw GitSyncError.commandFailed("\(args.joined(separator: " ")): \(String(data: errData, encoding: .utf8) ?? "")")
+        }
+        return String(data: outData, encoding: .utf8) ?? ""
+    }
+
+    private func run(_ args: [String], committerName: String? = nil, committerEmail: String? = nil) throws -> String {
         let process = Process()
         process.currentDirectoryURL = directory
         process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
@@ -121,8 +183,14 @@ public final class GitSync: @unchecked Sendable {
 
         let env = ProcessInfo.processInfo.environment
         var gitEnv = env
-        gitEnv["GIT_COMMITTER_NAME"] = "Test"
-        gitEnv["GIT_COMMITTER_EMAIL"] = "test@example.com"
+        if let committerName {
+            gitEnv["GIT_COMMITTER_NAME"] = committerName
+            gitEnv["GIT_AUTHOR_NAME"] = committerName
+        }
+        if let committerEmail {
+            gitEnv["GIT_COMMITTER_EMAIL"] = committerEmail
+            gitEnv["GIT_AUTHOR_EMAIL"] = committerEmail
+        }
         process.environment = gitEnv
 
         try process.run()

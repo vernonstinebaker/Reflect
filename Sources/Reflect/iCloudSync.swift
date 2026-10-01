@@ -55,22 +55,48 @@ public final class iCloudSync: @unchecked Sendable {
         return ConflictResult(hasConflict: true, resolution: .merge)
     }
 
+    /// Timestamp-based default: the newer side wins.
     public static func resolveConflict(local: URL, remote: URL) -> ConflictResult.Resolution {
         let fm = FileManager.default
-        let localExists = fm.fileExists(atPath: local.path)
-        let remoteExists = fm.fileExists(atPath: remote.path)
-
-        if !localExists { return .useRemote }
-        if !remoteExists { return .useLocal }
-
-        let localContent = (try? Data(contentsOf: local))
-        let remoteContent = (try? Data(contentsOf: remote))
+        guard fm.fileExists(atPath: local.path) else { return .useRemote }
+        guard fm.fileExists(atPath: remote.path) else { return .useLocal }
+        let localContent = (try? Data(contentsOf: local)) ?? Data()
+        let remoteContent = (try? Data(contentsOf: remote)) ?? Data()
         if localContent == remoteContent { return .none }
-
         let localDate = (try? fm.attributesOfItem(atPath: local.path)[.modificationDate] as? Date) ?? .distantPast
         let remoteDate = (try? fm.attributesOfItem(atPath: remote.path)[.modificationDate] as? Date) ?? .distantPast
+        return localDate >= remoteDate ? .useLocal : .useRemote
+    }
 
-        if localDate >= remoteDate { return .useLocal }
-        return .useRemote
+    public enum Strategy: Sendable, Equatable {
+        case keepLocal
+        case keepRemote
+        case keepBoth
+    }
+
+    @discardableResult
+    public static func resolve(local: URL, remote: URL, strategy: Strategy) -> ConflictResult.Resolution {
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: local.path) { return .useRemote }
+        if !fm.fileExists(atPath: remote.path) { return .useLocal }
+
+        let localContent = (try? Data(contentsOf: local)) ?? Data()
+        let remoteContent = (try? Data(contentsOf: remote)) ?? Data()
+        if localContent == remoteContent { return .none }
+
+        switch strategy {
+        case .keepLocal:
+            try? fm.removeItem(at: remote)
+            try? localContent.write(to: remote, options: .atomic)
+            return .useLocal
+        case .keepRemote:
+            try? remoteContent.write(to: local, options: .atomic)
+            return .useRemote
+        case .keepBoth:
+            // The losing side is preserved beside the winner as `<name>.conflict`
+            // so nothing is silently lost.
+            try? localContent.write(to: URL(fileURLWithPath: remote.path + ".conflict"), options: .atomic)
+            return .merge
+        }
     }
 }
