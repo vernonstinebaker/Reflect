@@ -15,8 +15,6 @@ struct WorkspaceView: View {
                 TasksView()
             case .graph:
                 GraphWorkspaceView()
-            case .search:
-                SearchView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -532,120 +530,6 @@ struct FindBar: View {
         .padding(.vertical, 8)
         .background(Theme.surfaceSunken)
         .onAppear { focused = true }
-    }
-}
-
-struct SearchView: View {
-    @Environment(AppState.self) private var appState
-
-    var body: some View {
-        VStack(spacing: 0) {
-            searchField
-            Divider().padding(.top, 12)
-            if appState.searchResults.isEmpty && appState.semanticResults.isEmpty {
-                emptyState
-            } else {
-                resultsList
-            }
-        }
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.textMuted)
-            TextField("Search notes...", text: Bindable(appState).searchQuery)
-                .font(.system(size: 14))
-                .textFieldStyle(.plain)
-                .submitLabel(.search)
-                .onSubmit {
-                    #if os(iOS)
-                    UIApplication.shared.sendAction(
-                        #selector(UIResponder.resignFirstResponder),
-                        to: nil, from: nil, for: nil
-                    )
-                    #endif
-                }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
-        .padding(.horizontal, 24)
-        .padding(.top, 16)
-    }
-
-    private var emptyState: some View {
-        Text(appState.searchQuery.isEmpty ? "Type to search" : "No results for “\(appState.searchQuery)”")
-            .font(.system(size: 13))
-            .foregroundStyle(Theme.textMuted)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 32)
-    }
-
-    private var resultsList: some View {
-        ScrollView {
-            LazyVStack(spacing: 2) {
-                ForEach(appState.searchResults) { result in
-                    Button {
-                        appState.selectedPath = result.note.path
-                        appState.viewMode = .notes
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(result.note.displayTitle)
-                                .font(.system(size: 14, weight: .medium))
-                                .foregroundStyle(Theme.text)
-                            if !result.snippet.isEmpty {
-                                Text(result.snippet)
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Theme.textSecondary)
-                                    .lineLimit(2)
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: Theme.radiusSm).fill(Theme.surfaceSunken))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                if !appState.semanticResults.isEmpty {
-                    Text("SEMANTIC")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(Theme.textMuted)
-                        .tracking(0.04)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 12)
-                    ForEach(appState.semanticResults) { result in
-                        Button {
-                            appState.selectedPath = result.note.path
-                            appState.viewMode = .notes
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(result.note.displayTitle)
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundStyle(Theme.text)
-                                if !result.snippet.isEmpty {
-                                    Text(result.snippet)
-                                        .font(.system(size: 12))
-                                        .foregroundStyle(Theme.textSecondary)
-                                        .lineLimit(2)
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: Theme.radiusSm).fill(Theme.surfaceSunken))
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 8)
-        }
     }
 }
 

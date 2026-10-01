@@ -143,7 +143,6 @@ struct SettingsView: View {
 
             Button {
                 settingsStore.settings = settings
-                appState.settingsDidChange()
             } label: {
                 Text("Save")
                     .font(.system(size: 13, weight: .medium))

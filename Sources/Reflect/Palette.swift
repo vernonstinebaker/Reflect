@@ -26,7 +26,6 @@ public enum PaletteCommand: String, CaseIterable, Sendable {
     case today
     case tasks
     case graph
-    case search
     case newNote = "new-note"
     case settings
     case randomNote = "random"
@@ -36,7 +35,6 @@ public enum PaletteCommand: String, CaseIterable, Sendable {
         case .today: return "Today's Note"
         case .tasks: return "Tasks"
         case .graph: return "Show Graph"
-        case .search: return "Search"
         case .newNote: return "New Note"
         case .settings: return "Settings"
         case .randomNote: return "Random Note"
