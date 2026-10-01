@@ -51,6 +51,14 @@ public final class GraphStore {
     }
 
     public func reload() throws {
+        try reload(preservingOrder: false)
+    }
+
+    /// Re-scan the folder. The initial load sorts by recency; watcher-driven
+    /// reloads preserve the user's current ordering (updates in place, new
+    /// notes at the top, deleted notes dropped) so neither selecting nor
+    /// editing a note ever reshuffles the list.
+    public func reload(preservingOrder: Bool) throws {
         var loaded: [GraphNote] = []
         let folderPath = folder.standardizedFileURL.resolvingSymlinksInPath().path
         let enumerator = FileManager.default.enumerator(
@@ -67,8 +75,21 @@ public final class GraphStore {
             guard let note = try loadNote(path: relative, url: url) else { continue }
             loaded.append(note)
         }
-        loaded.sort { $0.modifiedAt > $1.modifiedAt }
-        notes = loaded
+        guard preservingOrder, !notes.isEmpty else {
+            loaded.sort { $0.modifiedAt > $1.modifiedAt }
+            notes = loaded
+            return
+        }
+        var byID = Dictionary(uniqueKeysWithValues: loaded.map { ($0.id, $0) })
+        var merged: [GraphNote] = []
+        for existing in notes {
+            if let updated = byID.removeValue(forKey: existing.id) {
+                merged.append(updated)
+            }
+        }
+        // New files surface at the top, newest first.
+        let fresh = byID.values.sorted { $0.modifiedAt > $1.modifiedAt }
+        notes = fresh + merged
     }
 
     private func url(for path: String) -> URL {
@@ -278,14 +299,6 @@ public final class GraphStore {
         }
         upsertNote(note)
         return note
-    }
-
-    public func pin(path: String, pinned: PinState) throws {
-        guard let note = note(path: path) else {
-            throw GraphStoreError.noteNotFound(path: path)
-        }
-        let source = Frontmatter.upsert(note.source, pinned: pinned)
-        try save(path: path, source: source)
     }
 
     @discardableResult

@@ -408,12 +408,6 @@
               ]
             },
             {
-              "path": "AllNotesTests.swift",
-              "target-membership": [
-                "CoreTests/compile-sources"
-              ]
-            },
-            {
               "path": "ImportExportTests.swift",
               "target-membership": [
                 "CoreTests/compile-sources"
@@ -457,12 +451,6 @@
             },
             {
               "path": "TemplateTests.swift",
-              "target-membership": [
-                "CoreTests/compile-sources"
-              ]
-            },
-            {
-              "path": "AllNotesTests.swift",
               "target-membership": [
                 "CoreTests/compile-sources"
               ]

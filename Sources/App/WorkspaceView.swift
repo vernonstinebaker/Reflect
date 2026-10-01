@@ -37,9 +37,6 @@ struct DailyView: View {
         VStack(spacing: 0) {
             dailyHeader
             Divider()
-            CalendarSectionView()
-                .padding(.horizontal, 24)
-                .padding(.top, 10)
             if appState.selectedNote != nil {
                 TextEditor(text: $bodyText)
                     .focused($editorFocused)
@@ -304,21 +301,6 @@ struct NoteEditorView: View {
             headerButton("paperclip", help: "Attach a file") {
                 attachFile(to: note.path)
             }
-            Menu {
-                Button {
-                    appState.togglePin(path: note.path)
-                } label: {
-                    Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(width: 30, height: 30)
-                    .contentShape(Rectangle())
-            }
-            .menuStyle(.borderlessButton)
-
             #if os(iOS)
             if editorFocused {
                 Button("Done") { editorFocused = false }
@@ -719,6 +701,9 @@ struct ContextSidebarView: View {
     private func contextForNote(_ note: GraphNote) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                if note.isDaily {
+                    CalendarSectionView()
+                }
                 let tags = TagParser.parseAll(from: note.source)
                 if !tags.isEmpty {
                     contextSection(title: "TAGS") {
@@ -823,14 +808,6 @@ struct ContextSidebarView: View {
 
                 contextSection(title: "ACTIONS") {
                     HStack(spacing: 8) {
-                        Button {
-                            appState.togglePin(path: note.path)
-                        } label: {
-                            Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
-                                .font(.system(size: 11))
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        .buttonStyle(.plain)
                         Button {
                             appState.deleteNote(path: note.path)
                         } label: {
