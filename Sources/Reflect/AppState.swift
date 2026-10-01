@@ -111,6 +111,38 @@ public final class AppState {
         TagParser.allTags(from: store.notes)
     }
 
+    public var pinnedNotes: [GraphNote] {
+        store.notes
+            .filter { $0.pinned.isPinned && !$0.isTemplate && !$0.isDaily }
+            .sorted { lhs, rhs in
+                switch (lhs.pinned.order, rhs.pinned.order) {
+                case let (l?, r?):
+                    return l < r
+                case (_?, nil):
+                    return true
+                case (nil, _?):
+                    return false
+                default:
+                    return lhs.modifiedAt > rhs.modifiedAt
+                }
+            }
+    }
+
+    public func deleteNotes(paths: [String]) {
+        for path in paths {
+            deleteNote(path: path)
+        }
+    }
+
+    public func togglePin(path: String) {
+        guard let note = store.note(path: path) else { return }
+        do {
+            try store.pin(path: path, pinned: note.pinned.isPinned ? .unpinned : .pinned)
+        } catch {
+            errorMessage = "Could not pin the note: \(error.localizedDescription)"
+        }
+    }
+
     public var searchResults: [SearchResult] {
         guard !searchQuery.isEmpty else { return [] }
         return (try? searchIndex.search(searchQuery, notes: store.notes)) ?? []

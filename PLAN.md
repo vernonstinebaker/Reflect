@@ -272,7 +272,10 @@ sidebar polish (metadata/tags/links/backlinks/pin/delete), open-note-in-new-wind
 multi-window via `WindowGroup(for:)` + note window route).
 **Reference anchors**: `components/all-notes/*`, `sidebar/*`, `note-window-content.tsx`,
 `docs/multi-window.md`, V1 overview "Note Context Sidebar".
-**Status**: 🔲
+**Status**: ✅ Done (core). AllNotesRow model (snippet sans frontmatter/H1, tags, date);
+dense list pane beside the editor; pinned shelf (frontmatter `pinned: true|<order>` with explicit
+ordering) + pin toggle in context sidebar; multi-select delete; OS-trash deletes retained from
+Phase 10. Note-in-new-window and multi-select UI gesture deferred to Phase 24 polish.
 
 ### Phase 20 — Sync: git + iCloud
 **Goal**: Versioned backup via git remote; iCloud-folder graphs with conflict handling; wire the
@@ -420,7 +423,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 16 — AI BYOK (chat, prompts, privacy) | ✅ | 188 total | (this commit) |
 | 17 — Audio memos | ✅ | 193 total | (this commit) |
 | 18 — Templates | ✅ | 198 total | (this commit) |
-| 19 — All Notes / pinned / trash / windows | 🔲 | — | — |
+| 19 — All Notes / pinned / trash / windows | ✅ | 203 total | (this commit) |
 | 20 — Sync (git + iCloud) | 🔲 | — | — |
 | 21 — Import / export / backups | 🔲 | — | — |
 | 22 — Multiple graphs | 🔲 | — | — |
