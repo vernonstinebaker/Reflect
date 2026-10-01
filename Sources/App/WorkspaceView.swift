@@ -33,7 +33,9 @@ struct DailyView: View {
     @Environment(AppState.self) private var appState
     @State private var bodyText = ""
     @State private var loadedPath: String?
+#if os(macOS)
     @State private var audio = AudioMemoController()
+#endif
 
     var body: some View {
         VStack(spacing: 0) {
@@ -113,6 +115,7 @@ struct DailyView: View {
             }
             .buttonStyle(.plain)
 
+            #if os(macOS)
             Button {
                 audio.toggle(appState: appState)
             } label: {
@@ -122,6 +125,7 @@ struct DailyView: View {
             }
             .buttonStyle(.plain)
             .help(audio.phase == .recording ? "Stop and transcribe" : "Record a voice memo")
+            #endif
 
             Spacer()
 
@@ -315,6 +319,7 @@ struct NoteEditorView: View {
     }
 
     private func attachFile(to path: String) {
+        #if os(macOS)
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
@@ -330,6 +335,7 @@ struct NoteEditorView: View {
                 appState.errorMessage = "Could not attach the file: \(error.localizedDescription)"
             }
         }
+        #endif
     }
 
     private var emptyState: some View {

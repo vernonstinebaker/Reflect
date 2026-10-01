@@ -2,13 +2,13 @@
   "default-configuration": "Debug",
   "configurations": [
     "Debug",
-    "Release",
+    "Release"
   ],
   "localizations": {
     "development": "en",
     "supported": [
-      "Base",
-    ],
+      "Base"
+    ]
   },
   "files": [
     {
@@ -19,57 +19,312 @@
           "kind": "group",
           "path": "App",
           "children": [
-            { "path": "ReflectApp.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "SidebarView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "WorkspaceView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "GraphView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "SettingsView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "CommandPaletteView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "TasksView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "ChatView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "AudioMemoRecorder.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "TemplatePickerView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-            { "path": "CalendarView.swift", "target-membership": [ "ReflectApp/compile-sources" ] },
-          ],
-        }, {
+            {
+              "path": "ReflectApp.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources"
+              ]
+            },
+            {
+              "path": "SidebarView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources"
+              ]
+            },
+            {
+              "path": "WorkspaceView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
+            },
+            {
+              "path": "SettingsView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources"
+              ]
+            },
+            {
+              "path": "CommandPaletteView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources"
+              ]
+            },
+            {
+              "path": "TasksView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
+            },
+            {
+              "path": "ChatView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
+            },
+            {
+              "path": "AudioMemoRecorder.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources"
+              ]
+            },
+            {
+              "path": "TemplatePickerView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
+            },
+            {
+              "path": "CalendarView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
+            },
+            {
+              "path": "MobileApp.swift",
+              "target-membership": [
+                "ReflectMobile/compile-sources"
+              ]
+            }
+          ]
+        },
+        {
           "kind": "group",
           "path": "Reflect",
           "children": [
-            { "path": "AppState.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "BacklinkEngine.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "GraphWatcher.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "EmbeddingProvider.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "TaskEngine.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "AI.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "Transcription.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "TemplateStore.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "AllNotesRow.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "ImportExport.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "GraphRegistry.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "Theme.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "EditorPolish.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "CalendarContext.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "Palette.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "Frontmatter.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "GraphPaths.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "GraphStore.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "LegacyJSONImporter.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "NoteSource.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "Slug.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "ULID.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "MarkdownParser.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "WikiLink.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "TagParser.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "SearchIndex.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "SemanticSearch.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "SettingsStore.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "GraphBuilder.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "GitSync.swift", "target-membership": [ "Reflect/compile-sources" ] },
-            { "path": "iCloudSync.swift", "target-membership": [ "Reflect/compile-sources" ] },
-          ],
-        },
-      ],
-    }, {
+            {
+              "path": "AppState.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "BacklinkEngine.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphWatcher.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "EmbeddingProvider.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "TaskEngine.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "AI.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "Transcription.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "TemplateStore.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "AllNotesRow.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "ImportExport.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphRegistry.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "Theme.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "EditorPolish.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "CalendarContext.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "Palette.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "Frontmatter.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphPaths.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphStore.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "LegacyJSONImporter.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "NoteSource.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "Slug.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "ULID.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "MarkdownParser.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "WikiLink.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "TagParser.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "SearchIndex.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "SemanticSearch.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "SettingsStore.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphBuilder.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "GitSync.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "iCloudSync.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "group",
       "path": "Tests",
       "children": [
@@ -77,56 +332,260 @@
           "kind": "group",
           "path": "CoreTests",
           "children": [
-            { "path": "ScaffoldTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "AppStateTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "BacklinkTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "PaletteTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "EmbeddingProviderTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "TaskTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "AITests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "AudioMemoTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "TemplateTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "AllNotesTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "ImportExportTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "GraphRegistryTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "ThemeTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "EditorPolishTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "CalendarTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-
-            { "path": "AITests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "AudioMemoTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "TemplateTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "AllNotesTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "ImportExportTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "GraphRegistryTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "ThemeTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "EditorPolishTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "CalendarTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-
-            { "path": "FrontmatterTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "GraphPathTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "GraphStoreTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "LegacyJSONImporterTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "NoteSourceTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "SlugTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "ULIDTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "MarkdownParserTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "WikiLinkTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "TagParserTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "SearchIndexTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "SemanticSearchTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "GraphBuilderTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "GitSyncTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "iCloudSyncTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-            { "path": "UIStateTests.swift", "target-membership": [ "CoreTests/compile-sources" ] },
-          ],
-        },
-      ],
-    }, {
+            {
+              "path": "ScaffoldTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AppStateTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "BacklinkTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "PaletteTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "EmbeddingProviderTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "TaskTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AITests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AudioMemoTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "TemplateTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AllNotesTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "ImportExportTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphRegistryTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "ThemeTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "EditorPolishTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "CalendarTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AITests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AudioMemoTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "TemplateTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AllNotesTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "ImportExportTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphRegistryTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "ThemeTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "EditorPolishTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "CalendarTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "FrontmatterTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphPathTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphStoreTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "LegacyJSONImporterTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "NoteSourceTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "SlugTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "ULIDTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "MarkdownParserTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "WikiLinkTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "TagParserTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "SearchIndexTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "SemanticSearchTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "GraphBuilderTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "GitSyncTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "iCloudSyncTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "UIStateTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/Reflect.app", "id": "A1B2C3D4E5F6A7B8C9D0E1F2", "type": "wrapper.application", "index": false },
+        {
+          "path": "<PRODUCTS>/Reflect.app",
+          "id": "A1B2C3D4E5F6A7B8C9D0E1F2",
+          "type": "wrapper.application",
+          "index": false
+        },
         {
           "path": "<PRODUCTS>/Reflect.framework",
           "id": "B2C3D4E5F6A7B8C9D0E1F2A3",
@@ -135,11 +594,17 @@
           "target-membership": [
             "ReflectApp/frameworks",
             "CoreTests/frameworks",
-          ],
+            "ReflectMobile/frameworks"
+          ]
         },
-        { "path": "<PRODUCTS>/CoreTests.xctest", "id": "C3D4E5F6A7B8C9D0E1F2A3B4", "type": "wrapper.cfbundle", "index": false },
-      ],
-    },
+        {
+          "path": "<PRODUCTS>/CoreTests.xctest",
+          "id": "C3D4E5F6A7B8C9D0E1F2A3B4",
+          "type": "wrapper.cfbundle",
+          "index": false
+        }
+      ]
+    }
   ],
   "targets": [
     {
@@ -150,7 +615,7 @@
       "build-phases": [
         "compile-sources",
         "frameworks",
-        "resources",
+        "resources"
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
@@ -162,19 +627,21 @@
         "PRODUCT_NAME": "Reflect",
         "SKIP_INSTALL": "NO",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
-      },
-    }, {
+        "MACH_O_TYPE": "staticlib"
+      }
+    },
+    {
       "name": "ReflectApp",
       "id": "E5F6A7B8C9D0E1F2A3B4C5D6",
       "product": "Products/Reflect.app",
       "product-type": "application",
       "dependencies": [
-        "Reflect",
+        "Reflect"
       ],
       "build-phases": [
         "compile-sources",
         "frameworks",
-        "resources",
+        "resources"
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
@@ -189,26 +656,27 @@
         "INFOPLIST_KEY_NSSupportsAutomaticGraphicsSwitching": "YES",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
-          "@executable_path/../Frameworks",
+          "@executable_path/../Frameworks"
         ],
         "MACOSX_DEPLOYMENT_TARGET": "27.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "plus.agility.Reflect",
         "PRODUCT_MODULE_NAME": "ReflectApp",
         "PRODUCT_NAME": "Reflect",
-        "SWIFT_EMIT_LOC_STRINGS": "YES",
-      },
-    }, {
+        "SWIFT_EMIT_LOC_STRINGS": "YES"
+      }
+    },
+    {
       "name": "CoreTests",
       "id": "F6A7B8C9D0E1F2A3B4C5D6E7",
       "product": "Products/CoreTests.xctest",
       "product-type": "bundle.unit-test",
       "dependencies": [
-        "Reflect",
+        "Reflect"
       ],
       "build-phases": [
         "compile-sources",
         "frameworks",
-        "resources",
+        "resources"
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
@@ -216,14 +684,78 @@
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/../Frameworks",
-          "@loader_path/Frameworks",
+          "@loader_path/Frameworks"
         ],
         "MACOSX_DEPLOYMENT_TARGET": "27.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "plus.agility.Reflect.Tests",
         "PRODUCT_NAME": "CoreTests",
-        "SWIFT_EMIT_LOC_STRINGS": "YES",
-      },
+        "SWIFT_EMIT_LOC_STRINGS": "YES"
+      }
     },
+    {
+      "name": "ReflectiOS",
+      "id": "A7B8C9D0E1F2A3B4C5D6E7F8",
+      "product": "Products/Reflect.framework",
+      "product-type": "framework",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources"
+      ],
+      "build-settings": {
+        "CODE_SIGN_STYLE": "Automatic",
+        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "ENABLE_MODULE_VERIFIER": "NO",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "plus.agility.Reflect.Core",
+        "PRODUCT_NAME": "Reflect",
+        "SDKROOT": "iphoneos",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+        "SKIP_INSTALL": "NO",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "MACH_O_TYPE": "staticlib"
+      }
+    },
+    {
+      "name": "ReflectMobile",
+      "id": "B8C9D0E1F2A3B4C5D6E7F8A9",
+      "product": "Products/Reflect.app",
+      "product-type": "application",
+      "dependencies": [
+        "ReflectiOS"
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources"
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "ENABLE_PREVIEWS": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Reflect",
+        "INFOPLIST_KEY_NSPrincipalClass": "UIApplication",
+        "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
+        "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
+        "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks"
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "plus.agility.Reflect.Mobile",
+        "PRODUCT_MODULE_NAME": "ReflectMobile",
+        "PRODUCT_NAME": "Reflect",
+        "SDKROOT": "iphoneos",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "TARGETED_DEVICE_FAMILY": "1,2"
+      }
+    }
   ],
   "build-settings": {
     "ALWAYS_SEARCH_USER_PATHS": "NO",
@@ -241,7 +773,7 @@
     "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
     "GCC_PREPROCESSOR_DEFINITIONS[config=Debug]": [
       "DEBUG=1",
-      "$(inherited)",
+      "$(inherited)"
     ],
     "GCC_WARN_UNDECLARED_SELECTOR": "YES",
     "GCC_WARN_UNINITIALIZED_AUTOS": "YES_AGGRESSIVE",
@@ -256,6 +788,6 @@
     "SWIFT_EMIT_LOC_STRINGS": "YES",
     "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
     "SWIFT_OPTIMIZATION_LEVEL[config=Release]": "-O",
-    "SWIFT_VERSION": "6",
-  },
+    "SWIFT_VERSION": "6"
+  }
 }

@@ -152,46 +152,45 @@ public final class GitSync: @unchecked Sendable {
         )
     }
 
-    static func runGit(_ args: [String]) throws -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        process.arguments = args
-        let outPipe = Pipe()
-        let errPipe = Pipe()
-        process.standardOutput = outPipe
-        process.standardError = errPipe
-        try process.run()
-        let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
-        let errData = errPipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        if process.terminationStatus != 0 {
-            throw GitSyncError.commandFailed("\(args.joined(separator: " ")): \(String(data: errData, encoding: .utf8) ?? "")")
-        }
-        return String(data: outData, encoding: .utf8) ?? ""
-    }
-
     private func run(_ args: [String], committerName: String? = nil, committerEmail: String? = nil) throws -> String {
-        let process = Process()
-        process.currentDirectoryURL = directory
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        process.arguments = args
-
-        let outPipe = Pipe()
-        let errPipe = Pipe()
-        process.standardOutput = outPipe
-        process.standardError = errPipe
-
-        let env = ProcessInfo.processInfo.environment
-        var gitEnv = env
+        #if os(macOS)
+        var environment = ProcessInfo.processInfo.environment
         if let committerName {
-            gitEnv["GIT_COMMITTER_NAME"] = committerName
-            gitEnv["GIT_AUTHOR_NAME"] = committerName
+            environment["GIT_COMMITTER_NAME"] = committerName
+            environment["GIT_AUTHOR_NAME"] = committerName
         }
         if let committerEmail {
-            gitEnv["GIT_COMMITTER_EMAIL"] = committerEmail
-            gitEnv["GIT_AUTHOR_EMAIL"] = committerEmail
+            environment["GIT_COMMITTER_EMAIL"] = committerEmail
+            environment["GIT_AUTHOR_EMAIL"] = committerEmail
         }
-        process.environment = gitEnv
+        return try Self.runGitProcess(args, currentDirectory: directory, environment: environment)
+        #else
+        throw GitSyncError.commandFailed("git sync requires macOS")
+        #endif
+    }
+
+    static func runGit(_ args: [String]) throws -> String {
+        #if os(macOS)
+        return try runGitProcess(args, currentDirectory: nil, environment: ProcessInfo.processInfo.environment)
+        #else
+        throw GitSyncError.commandFailed("git sync requires macOS")
+        #endif
+    }
+
+    #if os(macOS)
+    private static func runGitProcess(_ args: [String], currentDirectory: URL?, environment: [String: String]) throws -> String {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        process.arguments = args
+        if let currentDirectory {
+            process.currentDirectoryURL = currentDirectory
+        }
+        process.environment = environment
+
+        let outPipe = Pipe()
+        let errPipe = Pipe()
+        process.standardOutput = outPipe
+        process.standardError = errPipe
 
         try process.run()
         let outData = outPipe.fileHandleForReading.readDataToEndOfFile()
@@ -207,4 +206,5 @@ public final class GitSync: @unchecked Sendable {
 
         return output
     }
+    #endif
 }
