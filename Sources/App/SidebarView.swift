@@ -62,7 +62,6 @@ struct SidebarView: View {
     private var viewModeSection: some View {
         VStack(spacing: 2) {
             sidebarItem(icon: "sun.max", label: "Daily", mode: .daily)
-            sidebarItem(icon: "doc.text", label: "All Notes", mode: .notes)
             sidebarItem(icon: "checklist", label: "Tasks", mode: .tasks)
             sidebarItem(icon: "point.3.connected.trianglepath.dotted", label: "Graph", mode: .graph)
             sidebarItem(icon: "magnifyingglass", label: "Search", mode: .search)
@@ -149,8 +148,6 @@ struct SidebarView: View {
         Button {
             if mode == .daily {
                 appState.openToday()
-            } else if mode == .notes {
-                appState.openAllNotes()
             } else {
                 appState.viewMode = mode
             }

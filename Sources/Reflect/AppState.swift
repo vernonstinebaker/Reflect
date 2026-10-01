@@ -212,8 +212,6 @@ public final class AppState {
             switch command {
             case .today:
                 openToday()
-            case .allNotes:
-                viewMode = .notes
             case .tasks:
                 viewMode = .tasks
             case .graph:
@@ -331,16 +329,6 @@ public final class AppState {
 
     public func openToday() {
         openDaily(date: Calendar.current.startOfDay(for: Date()))
-    }
-
-    /// Open the notes workspace on the most recent note — clicking "All
-    /// Notes" must visibly land on real content, not an empty editor.
-    public func openAllNotes() {
-        drainPendingSaves()
-        selectedTag = nil
-        searchQuery = ""
-        viewMode = .notes
-        selectedPath = store.notes.first { !$0.isTemplate && !$0.isDaily }?.path
     }
 
     public func openDaily(date: Date) {

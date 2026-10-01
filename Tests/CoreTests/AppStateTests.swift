@@ -188,28 +188,3 @@ struct AppStateLinkTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
-
-@Suite("AppState AllNotes")
-@MainActor
-struct AppStateAllNotesTests {
-    @Test("openAllNotes opens the most recent note in notes mode")
-    func openAllNotes() throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("reflect-allnotes-app-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let store = try GraphStore(folder: dir)
-        try store.createNote(title: "Older Note")
-        try store.createNote(title: "Newest Note")
-        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
-
-        state.openToday()
-        #expect(state.viewMode == .daily)
-
-        state.openAllNotes()
-        #expect(state.viewMode == .notes)
-        #expect(state.selectedPath == "notes/newest-note.md")
-        #expect(state.selectedTag == nil)
-        #expect(state.searchQuery.isEmpty)
-        try? FileManager.default.removeItem(at: dir)
-    }
-}
