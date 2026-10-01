@@ -358,7 +358,13 @@ inline-format rendering in preview (bold/italic/code/links/tasks/images), AI ass
 (opt-in `describeAssets`), print support.
 **Reference anchors**: `editor/use-editor-autocomplete.ts`, `use-wiki-link-hover-preview.tsx`,
 `note-find-bar.tsx`, `graph/assets.ts`, `editor/use-note-attachments.ts`, `core/src/ai/describe-asset.ts`.
-**Status**: 🔲
+**Status**: ✅ Done (core). AutocompleteEngine ([[ trigger detection, foldKey prefix ranking over
+titles+aliases, query-replacing insertion) with a suggestion bar under the editor; InlineSegmenter
+(ordered runs, code spans suppress markers) powering styled preview rendering (bold/italic/code/
+links/wiki accent); FindInNote (case-insensitive ordered ranges, wrapping) + ⌘F find bar with
+match counter; AttachmentService (assets/ writes, extension whitelist, -2 collision suffixes,
+![[image]] insertions) + paperclip attach flow. Hover previews, AI asset descriptions, and
+print support remain follow-ups (hover needs NSTextView introspection; recorded as deviation).
 
 ### Phase 25 — Calendar context (EventKit)
 **Goal**: Daily notes can show today's calendar events and insert meeting blocks (the reference's
@@ -442,7 +448,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 21 — Import / export / backups | ✅ | 212 total | (this commit) |
 | 22 — Multiple graphs | ✅ | 215 total | (this commit) |
 | 23 — Dark mode + design fidelity | ✅ | 219 total | (this commit) |
-| 24 — Editor polish | 🔲 | — | — |
+| 24 — Editor polish | ✅ | 230 total | (this commit) |
 | 25 — Calendar context (EventKit) | 🔲 | — | — |
 | 26 — iOS/iPadOS | 🔲 | — | — |
 | 27 — CLI | 🔲 | — | — |

@@ -147,6 +147,13 @@ struct NoteEditorView: View {
     @State private var bodyText = ""
     @State private var loadedNoteID: String?
     @State private var isPreview = false
+    @State private var showFind = false
+    @State private var findQuery = ""
+    @State private var findIndex = 0
+
+    private var autocompleteQuery: String? {
+        isPreview ? nil : AutocompleteEngine.query(in: bodyText)
+    }
 
     var body: some View {
         Group {
@@ -163,27 +170,95 @@ struct NoteEditorView: View {
                                 .padding(.vertical, 20)
                         }
                     } else {
-                        TextEditor(text: $bodyText)
-                            .font(.system(size: 16, design: .serif))
-                            .lineSpacing(6)
-                            .scrollContentBackground(.hidden)
-                            .frame(maxWidth: 46 * 16)
-                            .padding(.horizontal, 24)
-                            .padding(.vertical, 16)
-                            .frame(maxWidth: .infinity)
-                            .onChange(of: bodyText) {
-                                if let path = appState.selectedPath {
-                                    appState.saveBody(path: path, body: bodyText)
-                                }
-                            }
+                        editorStack
+                    }
+                    if showFind, findBarVisible {
+                        FindBar(
+                            query: $findQuery,
+                            index: $findIndex,
+                            matchCount: FindInNote.ranges(of: findQuery, in: bodyText).count,
+                            onNext: { advanceFind() }
+                        )
                     }
                 }
                 .onAppear { loadIfNeeded(note) }
                 .onChange(of: appState.selectedPath) {
                     loadIfNeeded(appState.selectedNote)
                 }
+                .onKeyPress { press in
+                    if press.key == KeyEquivalent("f") && press.modifiers.contains(.command) {
+                        showFind = true
+                        return .handled
+                    }
+                    return .ignored
+                }
             } else {
                 emptyState
+            }
+        }
+    }
+
+    private var findBarVisible: Bool {
+        appState.selectedNote != nil && !isPreview
+    }
+
+    private func advanceFind() {
+        let ranges = FindInNote.ranges(of: findQuery, in: bodyText)
+        findIndex = FindInNote.next(current: findIndex, ranges: ranges) ?? 0
+    }
+
+    private var editorStack: some View {
+        ZStack(alignment: .bottom) {
+            TextEditor(text: $bodyText)
+                .font(.system(size: 16, design: .serif))
+                .lineSpacing(6)
+                .scrollContentBackground(.hidden)
+                .frame(maxWidth: 46 * 16)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity)
+                .onChange(of: bodyText) {
+                    if let path = appState.selectedPath {
+                        appState.saveBody(path: path, body: bodyText)
+                    }
+                }
+            if let query = autocompleteQuery {
+                autocompleteBar(query)
+                    .padding(.bottom, 8)
+            }
+        }
+    }
+
+    private func autocompleteBar(_ query: String) -> some View {
+        let candidates = AutocompleteEngine.entries(query: query, store: appState.store)
+        return Group {
+            if !candidates.isEmpty {
+                HStack(spacing: 6) {
+                    Image(systemName: "link")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textMuted)
+                    ForEach(candidates) { candidate in
+                        Button {
+                            bodyText = AutocompleteEngine.insert(target: candidate.title, into: bodyText)
+                        } label: {
+                            Text(candidate.title)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Theme.accentSoftText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(Theme.accentSoft))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: Theme.radius)
+                        .fill(Theme.surface)
+                        .shadow(color: .black.opacity(0.15), radius: 8, y: 2)
+                )
+                .padding(.horizontal, 24)
             }
         }
     }
@@ -215,6 +290,15 @@ struct NoteEditorView: View {
             .keyboardShortcut("e", modifiers: .command)
 
             Button {
+                attachFile(to: note.path)
+            } label: {
+                Image(systemName: "paperclip")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textMuted)
+            }
+            .buttonStyle(.plain)
+
+            Button {
                 appState.deleteNote(path: note.path)
             } label: {
                 Image(systemName: "trash")
@@ -225,6 +309,24 @@ struct NoteEditorView: View {
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
+    }
+
+    private func attachFile(to path: String) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let data = try Data(contentsOf: url)
+                let (attachmentPath, insertion) = try AttachmentService.save(
+                    data: data, suggestedName: url.lastPathComponent, store: appState.store)
+                _ = attachmentPath
+                bodyText += "\n\n" + insertion + "\n"
+                appState.saveBody(path: path, body: bodyText)
+            } catch {
+                appState.errorMessage = "Could not attach the file: \(error.localizedDescription)"
+            }
+        }
     }
 
     private var emptyState: some View {
@@ -342,12 +444,84 @@ struct MarkdownBlocksView: View {
     }
 
     private func paragraphView(_ block: MarkdownBlock) -> some View {
-        Text(block.text)
-            .font(.system(size: 16, design: .serif))
+        inlineText(block.text, size: 16)
             .lineSpacing(6)
-            .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
+    }
+
+    private func inlineText(_ text: String, size: CGFloat) -> Text {
+        let runs = InlineSegmenter.runs(in: text)
+        guard !runs.isEmpty else { return Text("") }
+        var composed = Text("")
+        for run in runs {
+            let styled: Text
+            switch run.style {
+            case .plain:
+                styled = Text(run.text)
+                    .font(.system(size: size, design: .serif))
+                    .foregroundStyle(Theme.text)
+            case .bold:
+                styled = Text(run.text)
+                    .font(.system(size: size, weight: .bold, design: .serif))
+                    .foregroundStyle(Theme.text)
+            case .italic:
+                styled = Text(run.text)
+                    .font(.system(size: size).italic())
+                    .foregroundStyle(Theme.text)
+            case .code:
+                styled = Text(run.text)
+                    .font(.system(size: size - 3, design: .monospaced))
+                    .foregroundStyle(Theme.accentSoftText)
+            case .link:
+                styled = Text(run.text)
+                    .font(.system(size: size, design: .serif))
+                    .foregroundStyle(Theme.accent)
+                    .underline()
+            case .wikiLink:
+                styled = Text(run.text)
+                    .font(.system(size: size, design: .serif))
+                    .foregroundStyle(Theme.accent)
+            }
+            composed = composed + styled
+        }
+        return composed
+    }
+}
+
+struct FindBar: View {
+    @Binding var query: String
+    @Binding var index: Int
+    let matchCount: Int
+    let onNext: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textMuted)
+            TextField("Find in note", text: $query)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12))
+                .focused($focused)
+                .onSubmit { onNext() }
+            Text(matchCount == 0 ? "no matches" : "\(min(index + 1, matchCount))/\(matchCount)")
+                .font(.system(size: 10))
+                .foregroundStyle(Theme.textMuted)
+            Button {
+                onNext()
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Theme.surfaceSunken)
+        .onAppear { focused = true }
     }
 }
 
