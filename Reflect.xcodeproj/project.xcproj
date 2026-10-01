@@ -96,6 +96,13 @@
               "target-membership": [
                 "ReflectMobile/compile-sources"
               ]
+            },
+            {
+              "path": "Assets.xcassets",
+              "target-membership": [
+                "ReflectMobile/resources",
+                "ReflectApp/resources"
+              ]
             }
           ]
         },
@@ -688,7 +695,7 @@
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_KEY_CFBundleDisplayName": "Reflect",
-        "INFOPLIST_KEY_CalendarUsageDescription": "Reflect shows your calendar events on daily notes.",
+        "INFOPLIST_KEY_NSCalendarsUsageDescription": "Reflect shows your calendar events on daily notes.",
         "INFOPLIST_KEY_NSMicrophoneUsageDescription": "Reflect records voice memos you choose to record.",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
         "INFOPLIST_KEY_NSSupportsAutomaticGraphicsSwitching": "YES",

@@ -214,9 +214,9 @@ struct SidebarView: View {
                         .font(.system(size: 10))
                         .foregroundStyle(Theme.textMuted)
                 }
-                let snippet = note.source
-                    .split(separator: "\n", omittingEmptySubsequences: true)
-                    .dropFirst() // skip the H1 title line
+                let snippet = Frontmatter.split(note.source).body
+                    .components(separatedBy: "\n")
+                    .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("# ") }
                     .joined(separator: " ")
                 if !snippet.isEmpty {
                     Text(snippet)
