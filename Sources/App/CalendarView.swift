@@ -155,11 +155,17 @@ struct CalendarSectionView: View {
             }
         }
         .task(id: appState.selectedDate) {
-            if provider == nil {
-                provider = EventKitCalendarProvider()
+            while !Task.isCancelled {
+                if provider == nil {
+                    provider = EventKitCalendarProvider()
+                }
+                let wasGranted = granted == true
+                granted = provider?.accessState
+                if granted == true && (!wasGranted || events.isEmpty) {
+                    await loadEvents()
+                }
+                try? await Task.sleep(for: .seconds(3))
             }
-            granted = provider?.accessState
-            await loadEvents()
         }
         .onDisappear { loadTask?.cancel() }
     }
