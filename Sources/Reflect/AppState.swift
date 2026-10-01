@@ -333,16 +333,14 @@ public final class AppState {
         openDaily(date: Calendar.current.startOfDay(for: Date()))
     }
 
-    /// The notes workspace with nothing selected: the sidebar list on the left
-    /// is the single "all notes" surface, so this action just clears the
-    /// selection and switches modes — visibly different from re-showing the
-    /// same note in the editor.
+    /// Open the notes workspace on the most recent note — clicking "All
+    /// Notes" must visibly land on real content, not an empty editor.
     public func openAllNotes() {
         drainPendingSaves()
-        selectedPath = nil
         selectedTag = nil
         searchQuery = ""
         viewMode = .notes
+        selectedPath = store.notes.first { !$0.isTemplate && !$0.isDaily }?.path
     }
 
     public func openDaily(date: Date) {
