@@ -1,4 +1,0 @@
-module Reflect {
-header "Reflect-Swift.h"
-export *
-}
