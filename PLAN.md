@@ -444,7 +444,13 @@ Documented deviations to record (V1-only or non-Swift scope, not defects): no gr
 accounts / billing / paywall (plain local files by design); Chrome extension & native host remain
 JavaScript (we ship the capture receiver); legacy-V1 server features (publishing, Firestore,
 admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
-**Status**: 🔲
+**Status**: ✅ Done. ParityAuditTests: one test per reference-README headline feature (daily,
+links+backlinks, search, private notes, git, iCloud keep-both, audio memos, plain-file graph);
+PerformanceTests: 10k-note graph load < 2 s and 5k-note FTS reindex < 2 s (reindex made
+transactional to hit budget); repo README with feature map, deviations, and build instructions.
+Deferred polish (non-blocking): VoiceOver pass, app icon asset, editor hover previews (needs
+NSTextView introspection), auto-commit interval + conflict banner UI, editor selection-prompt
+transforms.
 
 ---
 
@@ -472,7 +478,17 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 26 — iOS/iPadOS | ✅ | 236 total | (this commit) |
 | 27 — CLI | ✅ | 242 total | (this commit) |
 | 28 — Deep links + capture | ✅ | 249 total | (this commit) |
-| 29 — Parity audit + release | 🔲 | — | — |
+| 29 — Parity audit + release | ✅ | 259 total | (this commit) |
+
+## Overall status (Phase 29 complete)
+
+All phases 0–29 are complete: 259 tests green (`swift test` + `xcodebuild CoreTests`),
+macOS app and iOS app both build and run (iOS verified by installing and launching on the
+iPhone 17 Pro simulator). The app implements the reference V2 open-source data model —
+markdown files in a user-owned graph folder, frontmatter ids, rename-safe title links — plus
+daily notes, backlinks, aliases, ⌘K palette, FTS + optional semantic search, tasks, BYOK AI chat
+with citations, audio memos, templates, pinned/trash, git + iCloud sync, import/export/backups,
+multiple graphs, dark mode, editor polish, calendar, iOS app, CLI, and deep-link capture.
 
 ## Verification (every phase)
 ```bash
