@@ -198,7 +198,10 @@ serialized (same-millisecond monotonicity is not concurrency-safe across paralle
 task count badge.
 **Reference anchors**: `markdown/task-marker.ts`, `components/tasks/*` (V2 desktop), V1 overview
 tasks section for grouping semantics.
-**Status**: 🔲
+**Status**: ✅ Done. TaskEngine extracts GFM checkboxes (source-relative line numbers, breadcrumbs
+from parent bullets), toggles markers in place, schedules via [[YYYY-MM-DD]] daily links, groups
+into Overdue/Current/Upcoming/Other/Completed; Tasks view in sidebar + palette command; toggle and
+scheduling write through the store and reindex.
 
 ### Phase 16 — AI (BYOK): chat with citations + selection prompts + privacy
 **Goal**: ⌘J asks questions over an explicit retrieval set; selection transforms; all BYOK.
@@ -401,7 +404,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | 12 — Backlinks, aliases, watcher | ✅ | 149 total | (this commit) |
 | 13 — Command palette | ✅ | 159 total | (this commit) |
 | 14 — Search + semantic (real) | ✅ | 168 total | (this commit) |
-| 15 — Tasks | 🔲 | — | — |
+| 15 — Tasks | ✅ | 175 total | (this commit) |
 | 16 — AI BYOK (chat, prompts, privacy) | 🔲 | — | — |
 | 17 — Audio memos | 🔲 | — | — |
 | 18 — Templates | 🔲 | — | — |

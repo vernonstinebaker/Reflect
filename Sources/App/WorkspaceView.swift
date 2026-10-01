@@ -11,6 +11,8 @@ struct WorkspaceView: View {
                 DailyView()
             case .notes:
                 NoteEditorView()
+            case .tasks:
+                TasksView()
             case .graph:
                 GraphWorkspaceView()
             case .search:
