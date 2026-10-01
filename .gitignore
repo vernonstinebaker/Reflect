@@ -3,3 +3,4 @@ xcuserdata/
 DerivedData/
 *.xcworkspace/
 !Reflect.xcodeproj/project.xcworkspace/
+json
