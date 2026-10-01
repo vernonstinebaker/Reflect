@@ -245,6 +245,39 @@ public final class GraphStore {
         upsertNote(refreshed)
     }
 
+    @discardableResult
+    public func importNote(source: String, preferredPath: String?) throws -> GraphNote {
+        var finalSource = source
+        let parsed = Frontmatter.parse(Frontmatter.split(finalSource).raw)
+        if parsed.data.id == nil {
+            finalSource = Frontmatter.upsert(finalSource, id: ULID.generate())
+        }
+        let finalParsed = Frontmatter.parse(Frontmatter.split(finalSource).raw)
+        let id = finalParsed.data.id ?? ULID.generate()
+
+        if let existingID = finalParsed.data.id, let existing = note(id: existingID) {
+            return existing
+        }
+
+        let path: String
+        if let preferredPath, GraphPaths.isNotePath(preferredPath) {
+            path = preferredPath
+        } else {
+            let title = NoteSource.title(
+                in: Frontmatter.split(finalSource).body,
+                frontmatterTitle: finalParsed.data.title
+            )
+            let slug = Slug.forTitle(title ?? "imported")
+            path = try availablePath(forSlug: slug, excluding: nil)
+        }
+        try write(path: path, source: finalSource)
+        guard let note = try loadNote(path: path) else {
+            throw GraphStoreError.writeFailed(path)
+        }
+        upsertNote(note)
+        return note
+    }
+
     public func pin(path: String, pinned: PinState) throws {
         guard let note = note(path: path) else {
             throw GraphStoreError.noteNotFound(path: path)

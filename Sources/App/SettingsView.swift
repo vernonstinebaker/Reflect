@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 import Reflect
 import Security
 
@@ -43,6 +44,7 @@ struct SettingsView: View {
                     aiSection
                     apiKeySection
                     gitSection
+                    dataSection
                     aboutSection
                 }
                 .padding(20)
@@ -270,6 +272,96 @@ struct SettingsView: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
+        }
+    }
+
+    private var dataSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("IMPORT / EXPORT / BACKUPS")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+                .tracking(0.04)
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Button("Export JSON…") { exportJSON() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    Button("Export ZIP…") { exportZip() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    Button("Backup Now") { backupNow() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+                HStack(spacing: 8) {
+                    Button("Import Markdown Folder…") { importFolder() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+                if !dataStatus.isEmpty {
+                    Text(dataStatus)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
+        }
+    }
+
+    @State private var dataStatus = ""
+
+    private func exportJSON() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "reflect-export.json"
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                try ExportService.exportJSON(store: appState.store).write(to: url, options: .atomic)
+                dataStatus = "Exported to \(url.lastPathComponent)."
+            } catch {
+                dataStatus = "Export failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func exportZip() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.zip]
+        panel.nameFieldStringValue = "ReflectGraph.zip"
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                try ExportService.exportZip(store: appState.store, to: url)
+                dataStatus = "Exported to \(url.lastPathComponent)."
+            } catch {
+                dataStatus = "Export failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func importFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        if panel.runModal() == .OK, let url = panel.url {
+            do {
+                let report = try ImportService.importFolder(at: url, into: appState.store)
+                appState.reindex()
+                dataStatus = "Imported \(report.imported) notes (\(report.skipped) already present)."
+            } catch {
+                dataStatus = "Import failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func backupNow() {
+        do {
+            let snapshot = try BackupService.backup(store: appState.store)
+            dataStatus = "Backup written to \(snapshot.path)."
+        } catch {
+            dataStatus = "Backup failed: \(error.localizedDescription)"
         }
     }
 
