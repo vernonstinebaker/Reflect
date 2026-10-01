@@ -113,6 +113,42 @@ public final class AppState {
         return (try? searchIndex.search(searchQuery, notes: store.notes)) ?? []
     }
 
+    public private(set) var semanticResults: [SearchResult] = []
+    private var semanticSearchTask: Task<Void, Never>?
+    private var cachedSemanticSearch: SemanticSearch?
+    private let settingsStore = SettingsStore()
+
+    private func updateSemanticResults() {
+        semanticSearchTask?.cancel()
+        let settings = settingsStore.settings
+        guard settings.semanticSearchEnabled, !settings.apiKey.isEmpty,
+              settings.providerName == "OpenAI", !searchQuery.isEmpty else {
+            semanticResults = []
+            return
+        }
+        if cachedSemanticSearch == nil {
+            let provider = OpenAIEmbeddingProvider(
+                model: settings.model,
+                apiKey: settings.apiKey,
+                baseURL: URL(string: settings.baseURL) ?? URL(string: "https://api.openai.com/v1")!
+            )
+            cachedSemanticSearch = SemanticSearch(indexDirectory: store.folder, provider: provider)
+        }
+        guard let searcher = cachedSemanticSearch else { return }
+        let query = searchQuery
+        semanticSearchTask = Task { [weak self] in
+            let notes = self?.store.notes ?? []
+            let results = (try? await searcher.search(query, notes: notes)) ?? []
+            guard !Task.isCancelled else { return }
+            self?.semanticResults = results
+        }
+    }
+
+    public func settingsDidChange() {
+        cachedSemanticSearch = nil
+        updateSemanticResults()
+    }
+
     public func openNote(id: String) {
         guard let note = store.note(id: id) else { return }
         selectedPath = note.path
