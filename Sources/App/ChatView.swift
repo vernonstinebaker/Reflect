@@ -4,22 +4,9 @@ import Reflect
 @MainActor
 @Observable
 final class ChatState {
-    enum ContextSource: String, CaseIterable, Identifiable {
-        case search
-        case note
-        var id: String { rawValue }
-        var label: String {
-            switch self {
-            case .search: return "Search results"
-            case .note: return "Current note"
-            }
-        }
-    }
-
     var input = ""
     var busy = false
     var statusText: String?
-    var contextSource: ContextSource = .search
     private(set) var messages: [ChatMessage] = []
 
     private var sessionID: String?
@@ -75,17 +62,19 @@ final class ChatState {
             baseURL: baseURL
         )
 
-        let results: [SearchResult]
-        if contextSource == .note, let note = appState.selectedNote {
-            results = [SearchResult(id: "note", note: note, snippet: "")]
-        } else {
-            results = appState.searchResults
+        guard let note = appState.selectedNote else {
+            statusText = "Open a note first — answers are grounded in the note you're viewing."
+            busy = false
+            return
         }
-        let assembled = ChatContext.assemble(results: results, store: appState.store)
+        let assembled = ChatContext.assemble(
+            results: [SearchResult(id: "note", note: note, snippet: "")],
+            store: appState.store
+        )
         citations = assembled.citations
 
         if assembled.citations.isEmpty {
-            statusText = "No note context to ask over. Select a note or run a search first."
+            statusText = "The current note can't be used as context."
             busy = false
             return
         }
@@ -142,15 +131,6 @@ struct ChatView: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.text)
             Spacer()
-            if let chat {
-                Picker("", selection: Bindable(chat).contextSource) {
-                    ForEach(ChatState.ContextSource.allCases) { source in
-                        Text(source.label).tag(source)
-                    }
-                }
-                .labelsHidden()
-                .frame(width: 150)
-            }
             Button {
                 dismiss()
             } label: {

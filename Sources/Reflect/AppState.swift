@@ -6,7 +6,6 @@ public enum ViewMode: String, CaseIterable, Identifiable {
     case notes
     case tasks
     case graph
-    case search
     public var id: String { rawValue }
 }
 
@@ -98,12 +97,6 @@ public final class AppState {
                     || TagParser.parseAll(from: note.title).contains(tag)
             }
         }
-        if !searchQuery.isEmpty {
-            let query = searchQuery.lowercased()
-            notes = notes.filter {
-                $0.title.lowercased().contains(query) || $0.source.lowercased().contains(query)
-            }
-        }
         return notes
     }
 
@@ -115,47 +108,6 @@ public final class AppState {
         for path in paths {
             deleteNote(path: path)
         }
-    }
-
-    public var searchResults: [SearchResult] {
-        guard !searchQuery.isEmpty else { return [] }
-        return (try? searchIndex.search(searchQuery, notes: store.notes)) ?? []
-    }
-
-    public private(set) var semanticResults: [SearchResult] = []
-    private var semanticSearchTask: Task<Void, Never>?
-    private var cachedSemanticSearch: SemanticSearch?
-    private let settingsStore = SettingsStore()
-
-    private func updateSemanticResults() {
-        semanticSearchTask?.cancel()
-        let settings = settingsStore.settings
-        guard settings.semanticSearchEnabled, !settings.apiKey.isEmpty,
-              settings.providerName == "OpenAI", !searchQuery.isEmpty else {
-            semanticResults = []
-            return
-        }
-        if cachedSemanticSearch == nil {
-            let provider = OpenAIEmbeddingProvider(
-                model: settings.model,
-                apiKey: settings.apiKey,
-                baseURL: URL(string: settings.baseURL) ?? URL(string: "https://api.openai.com/v1")!
-            )
-            cachedSemanticSearch = SemanticSearch(indexDirectory: store.folder, provider: provider)
-        }
-        guard let searcher = cachedSemanticSearch else { return }
-        let query = searchQuery
-        semanticSearchTask = Task { [weak self] in
-            let notes = self?.store.notes ?? []
-            let results = (try? await searcher.search(query, notes: notes)) ?? []
-            guard !Task.isCancelled else { return }
-            self?.semanticResults = results
-        }
-    }
-
-    public func settingsDidChange() {
-        cachedSemanticSearch = nil
-        updateSemanticResults()
     }
 
     public func openNote(id: String) {
@@ -216,8 +168,6 @@ public final class AppState {
                 viewMode = .tasks
             case .graph:
                 viewMode = .graph
-            case .search:
-                viewMode = .search
             case .newNote:
                 createNote()
             case .settings:

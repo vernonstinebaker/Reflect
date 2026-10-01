@@ -18,7 +18,6 @@ enum MobileTab: Hashable {
     case daily
     case notes
     case tasks
-    case search
     case settings
 }
 
@@ -50,14 +49,6 @@ struct MobileRootView: View {
             }
             .tabItem { Label("Tasks", systemImage: "checklist") }
             .tag(MobileTab.tasks)
-
-            NavigationStack {
-                SearchView()
-                    .navigationTitle("Search")
-                    .navigationBarTitleDisplayMode(.inline)
-            }
-            .tabItem { Label("Search", systemImage: "magnifyingglass") }
-            .tag(MobileTab.search)
 
             NavigationStack {
                 MobileSettingsView()

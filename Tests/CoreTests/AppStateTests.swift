@@ -125,9 +125,9 @@ struct AppStateTests {
         try source.write(to: notesDir.appendingPathComponent("physics.md"), atomically: true, encoding: .utf8)
 
         let store = try GraphStore(folder: dir)
-        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
-        state.searchQuery = "entanglement"
-        let results = state.searchResults
+        let index = SearchIndex(directory: dir)
+        try index.reindexAll(notes: store.notes.filter { !$0.isTemplate })
+        let results = try index.search("entanglement", notes: store.notes)
         #expect(results.count == 1)
         #expect(results[0].snippet.contains("entanglement"))
         try? FileManager.default.removeItem(at: dir)
@@ -183,8 +183,10 @@ struct AppStateLinkTests {
             try await Task.sleep(for: .milliseconds(50))
         }
         #expect(state.store.note(path: "external.md")?.title == "External Note")
-        state.searchQuery = "behind"
-        #expect(state.searchResults.count == 1)
+        let external = try #require(state.store.note(path: "external.md"))
+        try state.searchIndex.index(note: external)
+        let results = try state.searchIndex.search("behind", notes: state.store.notes)
+        #expect(results.count == 1)
         try? FileManager.default.removeItem(at: dir)
     }
 }

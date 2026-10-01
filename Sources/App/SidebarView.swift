@@ -64,7 +64,6 @@ struct SidebarView: View {
             sidebarItem(icon: "sun.max", label: "Daily", mode: .daily)
             sidebarItem(icon: "checklist", label: "Tasks", mode: .tasks)
             sidebarItem(icon: "point.3.connected.trianglepath.dotted", label: "Graph", mode: .graph)
-            sidebarItem(icon: "magnifyingglass", label: "Search", mode: .search)
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 4)
