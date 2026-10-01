@@ -16,7 +16,8 @@ struct GitSyncTests {
         let dir = makeDir()
         let sync = GitSync(directory: dir)
         try sync.initRepo()
-        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent(".git").path))
+        let gitDir = dir.appendingPathComponent(".git")
+        #expect(FileManager.default.fileExists(atPath: gitDir.path))
     }
 
     @Test("Commit notes and verify log")

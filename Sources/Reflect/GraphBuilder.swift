@@ -31,8 +31,8 @@ public struct Graph: Sendable, Equatable {
 
 public enum GraphBuilder: Sendable {
     @MainActor
-    public static func build(store: NotesStore) -> Graph {
-        let notes = store.allNotes
+    public static func build(store: GraphStore) -> Graph {
+        let notes = store.notes.filter { !$0.isTemplate }
         var graph = Graph()
         var titleToID: [String: String] = [:]
 
@@ -43,7 +43,7 @@ public enum GraphBuilder: Sendable {
         }
 
         for note in notes {
-            let links = WikiLink.parseAll(from: note.content)
+            let links = WikiLink.parseAll(from: note.source)
             for link in links {
                 if let targetID = titleToID[link.target] {
                     let edge = GraphEdge(from: note.id, to: targetID)

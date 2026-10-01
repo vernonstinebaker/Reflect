@@ -4,3 +4,4 @@ DerivedData/
 *.xcworkspace/
 !Reflect.xcodeproj/project.xcworkspace/
 json
+.DS_Store

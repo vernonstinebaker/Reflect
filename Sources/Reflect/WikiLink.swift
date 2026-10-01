@@ -42,7 +42,7 @@ public struct WikiLink: Sendable, Equatable, Identifiable {
     }
 
     @MainActor
-    public static func resolve(target: String, store: NotesStore) -> Note? {
-        store.allNotes.first { $0.title == target }
+    public static func resolve(target: String, store: GraphStore) -> GraphNote? {
+        store.resolve(title: target)
     }
 }

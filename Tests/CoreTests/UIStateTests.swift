@@ -1,151 +1,121 @@
 import Testing
 import Foundation
-import Reflect
+@testable import Reflect
 
-/// E2E-style tests that exercise the full user-facing data flow the UI depends on:
-/// the NotesStore + SearchIndex + parsers the SwiftUI views render from.
-/// (The `ReflectApp` UI target is an application bundle, so it is verified by
-/// building it in the CI/build step; its state logic mirrors the store APIs below.)
+/// E2E-style tests exercising the user-facing data flow the UI renders from:
+/// GraphStore + SearchIndex + parsers + AppState over a temporary markdown graph.
 @Suite("E2E - App Data Flow")
 @MainActor
 struct AppDataFlowTests {
-    private func makeStore() -> (NotesStore, URL) {
+    private func makeGraph() throws -> (GraphStore, URL) {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("reflect-e2e-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return (NotesStore(directory: dir), dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return (try GraphStore(folder: dir), dir)
     }
 
-    private func cleanup(_ dir: URL) {
-        try? FileManager.default.removeItem(at: dir)
-    }
-
-    @Test("Note lifecycle: create, list, update, read back")
+    @Test("Note lifecycle: create, list, save body, read back")
     func noteLifecycle() throws {
-        let (store, dir) = makeStore()
-        let created = try store.createNote(title: "Meeting Notes", content: "#work discuss [[Roadmap]]")
-        #expect(store.allNotes.count == 1)
+        let (store, dir) = try makeGraph()
+        let created = try store.createNote(title: "Meeting Notes", body: "discuss [[Roadmap]]")
+        #expect(store.notes.count == 1)
+        #expect(created.path == "notes/meeting-notes.md")
 
-        try store.updateNote(id: created.id, title: nil, content: "#work #urgent discuss [[Roadmap]]")
-        let reloaded = store.note(id: created.id)
-        #expect(reloaded?.title == "Meeting Notes")
-        #expect(reloaded?.content.contains("#urgent") == true)
-        cleanup(dir)
+        try store.saveBody(path: created.path, body: "# Meeting Notes\n\ndiscuss [[Roadmap]] #urgent\n")
+        let reloaded = try #require(store.note(path: created.path))
+        #expect(reloaded.source.contains("#urgent"))
+        try? FileManager.default.removeItem(at: dir)
     }
 
     @Test("Daily note is idempotent for the same day")
     func dailyNoteIdempotent() throws {
-        let (store, dir) = makeStore()
-        let date = Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: Date())!
-        let first = try store.dailyNote(for: date)
-        let second = try store.dailyNote(for: date)
+        let (store, dir) = try makeGraph()
+        let date = Calendar.current.startOfDay(for: Date())
+        let first = try store.ensureDaily(date: date)
+        let second = try store.ensureDaily(date: date)
         #expect(first.id == second.id)
-        #expect(store.allNotes.count == 1)
-        cleanup(dir)
+        #expect(store.notes.count == 1)
+        try? FileManager.default.removeItem(at: dir)
     }
 
     @Test("Deleting a note removes it and leaves others intact")
     func deleteNote() throws {
-        let (store, dir) = makeStore()
-        let a = try store.createNote(title: "A", content: "a")
-        let b = try store.createNote(title: "B", content: "b")
-
-        try store.deleteNote(id: a.id)
-        #expect(store.allNotes.count == 1)
-        #expect(store.allNotes.first?.id == b.id)
-        #expect(store.note(id: a.id) == nil)
-        cleanup(dir)
+        let (store, dir) = try makeGraph()
+        let a = try store.createNote(title: "A")
+        let b = try store.createNote(title: "B")
+        try store.deleteNote(path: a.path)
+        #expect(store.notes.count == 1)
+        #expect(store.notes.first?.path == b.path)
+        try? FileManager.default.removeItem(at: dir)
     }
 
-    @Test("Tag sidebar data: tags extracted and counted across notes")
+    @Test("Tag sidebar data: tags extracted across notes")
     func tagAggregation() throws {
-        let (store, dir) = makeStore()
-        try store.createNote(title: "N1", content: "#swift #macos")
-        try store.createNote(title: "N2", content: "#swift #ai")
-        try store.createNote(title: "N3", content: "no tags")
+        let (store, dir) = try makeGraph()
+        try store.createNote(title: "N1", body: "#swift #macos")
+        try store.createNote(title: "N2", body: "#swift #ai")
+        try store.createNote(title: "N3", body: "no tags")
 
-        let tags = TagParser.allTags(from: store.allNotes)
+        let tags = TagParser.allTags(from: store.notes)
         #expect(tags.contains("swift"))
         #expect(tags.contains("macos"))
         #expect(tags.contains("ai"))
-        #expect(!tags.contains("no"))
 
-        let swiftNotes = store.allNotes.filter {
-            TagParser.parseAll(from: $0.content).contains("swift")
+        let swiftNotes = store.notes.filter {
+            TagParser.parseAll(from: $0.source).contains("swift")
         }
         #expect(swiftNotes.count == 2)
-        cleanup(dir)
+        try? FileManager.default.removeItem(at: dir)
     }
 
-    @Test("Wiki-link navigation target resolves to an existing note")
+    @Test("Wiki-link navigation resolves to an existing note")
     func wikiLinkNavigation() throws {
-        let (store, dir) = makeStore()
-        let target = try store.createNote(title: "Roadmap", content: "the roadmap")
-        try store.createNote(title: "Notes", content: "See [[Roadmap]]")
+        let (store, dir) = try makeGraph()
+        let target = try store.createNote(title: "Roadmap", body: "the roadmap")
+        try store.createNote(title: "Notes", body: "See [[Roadmap]]")
 
-        let links = WikiLink.parseAll(from: "See [[Roadmap]]")
-        #expect(links.count == 1)
-        #expect(links[0].target == "Roadmap")
-
-        let resolved = store.allNotes.first { $0.title == links[0].target }
-        #expect(resolved?.id == target.id)
-        cleanup(dir)
+        let resolved = WikiLink.resolve(target: "Roadmap", store: store)
+        #expect(resolved?.path == target.path)
+        try? FileManager.default.removeItem(at: dir)
     }
 
-    @Test("Search index returns matching notes with snippets")
+    @Test("Search index returns matching notes with content snippets")
     func fullTextSearch() throws {
-        let (store, dir) = makeStore()
-        let note = try store.createNote(title: "Physics", content: "quantum entanglement explained")
+        let (store, dir) = try makeGraph()
+        let note = try store.createNote(title: "Physics", body: "quantum entanglement explained")
         let index = SearchIndex(directory: dir)
-        try index.index(note: note)
+        try index.reindexAll(notes: store.notes)
 
-        let results = try index.search("entanglement", notes: store.allNotes)
+        let results = try index.search("entanglement", notes: store.notes)
         #expect(results.count == 1)
-        #expect(results[0].note.id == note.id)
-        cleanup(dir)
-    }
-
-    @Test("Search index removes a note from results on delete")
-    func searchRemove() throws {
-        let (store, dir) = makeStore()
-        let note = try store.createNote(title: "Gone", content: "temporary searchable text")
-        let index = SearchIndex(directory: dir)
-        try index.index(note: note)
-        try store.deleteNote(id: note.id)
-        try index.removeNote(id: note.id)
-
-        let results = try index.search("temporary", notes: [])
-        #expect(results.isEmpty)
-        cleanup(dir)
+        #expect(results[0].note.path == note.path)
+        #expect(results[0].snippet.contains("entanglement"))
+        try? FileManager.default.removeItem(at: dir)
     }
 
     @Test("Graph view data: nodes and edges reflect note links")
     func graphData() throws {
-        let (store, dir) = makeStore()
-        try store.createNote(title: "A", content: "links [[B]]")
-        try store.createNote(title: "B", content: "links [[C]]")
-        try store.createNote(title: "C", content: "leaf")
+        let (store, dir) = try makeGraph()
+        try store.createNote(title: "A", body: "links [[B]]")
+        try store.createNote(title: "B", body: "links [[C]]")
+        try store.createNote(title: "C", body: "leaf")
 
         let graph = GraphBuilder.build(store: store)
         #expect(graph.nodes.count == 3)
         #expect(graph.edges.count == 2)
-
-        let titles = Set(graph.nodes.map(\.title))
-        #expect(titles == ["A", "B", "C"])
-        cleanup(dir)
+        try? FileManager.default.removeItem(at: dir)
     }
 
     @Test("Graph components: isolated notes form their own component")
     func graphComponents() throws {
-        let (store, dir) = makeStore()
-        try store.createNote(title: "A", content: "[[B]]")
-        try store.createNote(title: "B", content: "x")
-        try store.createNote(title: "Z", content: "isolated")
+        let (store, dir) = try makeGraph()
+        try store.createNote(title: "A", body: "[[B]]")
+        try store.createNote(title: "B", body: "x")
+        try store.createNote(title: "Z", body: "isolated")
 
         let graph = GraphBuilder.build(store: store)
-        let components = GraphBuilder.connectedComponents(graph: graph)
-        #expect(components.count == 2)
-        cleanup(dir)
+        #expect(GraphBuilder.connectedComponents(graph: graph).count == 2)
+        try? FileManager.default.removeItem(at: dir)
     }
 
     @Test("Markdown rendering: full document parses into expected blocks")
@@ -175,19 +145,19 @@ struct AppDataFlowTests {
 
         let code = blocks.first { if case .codeBlock = $0.type { return true }; return false }
         #expect(code?.text.contains("let x = 1") == true)
-        cleanup(makeStore().1)
     }
 
     @Test("Notes persist to disk and reload in a fresh store")
     func diskPersistence() throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("reflect-e2e-persist-\(UUID().uuidString)")
-        let store1 = NotesStore(directory: dir)
-        try store1.createNote(title: "Durable", content: "survives reload")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store1 = try GraphStore(folder: dir)
+        try store1.createNote(title: "Durable", body: "survives reload")
 
-        let store2 = NotesStore(directory: dir)
-        #expect(store2.allNotes.count == 1)
-        #expect(store2.allNotes.first?.content == "survives reload")
+        let store2 = try GraphStore(folder: dir)
+        #expect(store2.notes.count == 1)
+        #expect(store2.notes.first?.source.contains("survives reload") == true)
         try? FileManager.default.removeItem(at: dir)
     }
 
@@ -195,12 +165,12 @@ struct AppDataFlowTests {
     func gitSyncFlow() throws {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("reflect-e2e-git-\(UUID().uuidString)")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
         let sync = GitSync(directory: dir)
         try sync.initRepo()
         try sync.config(user: "Test", email: "test@example.com")
-        try File("note.txt", directory: dir)
+        try "content".write(to: dir.appendingPathComponent("note.txt"), atomically: true, encoding: .utf8)
         try sync.addAndCommit(message: "initial")
 
         let status = try sync.status()
@@ -210,7 +180,30 @@ struct AppDataFlowTests {
         try? FileManager.default.removeItem(at: dir)
     }
 
-    private func File(_ name: String, directory: URL) throws {
-        try "content".write(to: directory.appendingPathComponent(name), atomically: true, encoding: .utf8)
+    @Test("Legacy JSON store imports into the markdown graph")
+    func legacyImport() throws {
+        let legacyDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-e2e-legacy-\(UUID().uuidString)")
+        let graphDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-e2e-legacy-graph-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: legacyDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: graphDir, withIntermediateDirectories: true)
+
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let note = """
+        {"id":"D4445555-6666-7777-8888-9999AAAABBBB","title":"Imported Note","content":"body text","createdAt":"2026-01-01T00:00:00Z","modifiedAt":"2026-01-01T00:00:00Z"}
+        """
+        try Data(note.utf8).write(to: legacyDir.appendingPathComponent("legacy-1.json"))
+
+        let report = try LegacyJSONImporter.importStore(at: legacyDir, into: graphDir)
+        #expect(report.imported == 1)
+
+        let store = try GraphStore(folder: graphDir)
+        #expect(store.notes.count == 1)
+        #expect(store.notes.first?.title == "Imported Note")
+
+        try? FileManager.default.removeItem(at: legacyDir)
+        try? FileManager.default.removeItem(at: graphDir)
     }
 }

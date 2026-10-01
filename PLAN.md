@@ -132,7 +132,10 @@ daily view date navigation, debounced (300 ms) writes, folder bootstrap: default
 `UserDefaults` (security-scoped bookmark). Fix `SearchIndex` snippet column + reindex-at-launch.
 Rebuild the sidebar Graph canvas so it always renders the built graph (no empty default).
 **Reference anchors**: `graph/create-note.ts` (untitled seed/birth rename), `routing/route.ts`.
-**Status**: 🔲
+**Status**: ✅ Done. Notes: `AppState`/`ViewMode`/`GraphLocation` live in the library module
+(Sources/Reflect/AppState.swift) so tests can drive them headless; CoreTests xcscheme added
+(earlier "xcodebuild -scheme CoreTests" claims were unrunnable without it); birth rename skips
+the "Untitled" placeholder alias; SearchIndex snippets now come from content (column 2).
 
 ### Phase 12 — Backlinks, aliases, filesystem watching
 **Goal**: "each note shows what links back to it"; the graph tracks external edits.
@@ -387,7 +390,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 |---|---|---|---|
 | 0–9 (history) | ✅ | 88 | 4e9e0ac |
 | 10 — Markdown graph data model | ✅ | 143 total | (this commit) |
-| 11 — App rewiring + editor correctness | 🔲 | — | — |
+| 11 — App rewiring + editor correctness | ✅ | 138 total | (this commit) |
 | 12 — Backlinks, aliases, watcher | 🔲 | — | — |
 | 13 — Command palette | 🔲 | — | — |
 | 14 — Search + semantic (real) | 🔲 | — | — |

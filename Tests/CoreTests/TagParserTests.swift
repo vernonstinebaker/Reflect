@@ -52,10 +52,10 @@ struct TagParserTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectTagTests-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
-        _ = try store.createNote(title: "Swift Note", content: "Learning #swift")
-        _ = try store.createNote(title: "iOS Note", content: "Building #ios app")
-        _ = try store.createNote(title: "Both", content: "#swift #ios")
+        let store = try GraphStore(folder: tempDir)
+        _ = try store.createNote(title: "Swift Note", body: "Learning #swift")
+        _ = try store.createNote(title: "iOS Note", body: "Building #ios app")
+        _ = try store.createNote(title: "Both", body: "#swift #ios")
 
         let swiftNotes = TagParser.notesWithTag("swift", store: store)
         #expect(swiftNotes.count == 2)
@@ -63,7 +63,7 @@ struct TagParserTests {
         let iosNotes = TagParser.notesWithTag("ios", store: store)
         #expect(iosNotes.count == 2)
 
-        let allTags = TagParser.allTags(from: store.allNotes)
+        let allTags = TagParser.allTags(from: store.notes)
         #expect(Set(allTags) == Set(["swift", "ios"]))
     }
 }

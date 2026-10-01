@@ -26,8 +26,9 @@ public final class SemanticSearch: @unchecked Sendable {
         state.withLock { $0 = Self.load(from: indexFile) }
     }
 
-    public func index(note: Note) async throws {
-        let text = "\(note.title)\n\(note.content)"
+    public func index(note: GraphNote) async throws {
+        let body = Frontmatter.split(note.source).body
+        let text = "\(note.title)\n\(body)"
         let vector = try await provider.embed(text: text)
         state.mutate { $0[note.id] = vector }
         save()
@@ -38,12 +39,12 @@ public final class SemanticSearch: @unchecked Sendable {
         save()
     }
 
-    public func search(_ query: String, notes: [Note]) async throws -> [SearchResult] {
+    public func search(_ query: String, notes: [GraphNote]) async throws -> [SearchResult] {
         let queryVector = try await provider.embed(text: query)
         let indexed = state.withLock { $0 }
         guard !indexed.isEmpty else { return [] }
 
-        let scored = notes.compactMap { note -> (Note, Float)? in
+        let scored = notes.compactMap { note -> (GraphNote, Float)? in
             guard let vector = indexed[note.id] else { return nil }
             let similarity = cosineSimilarity(queryVector, vector)
             return (note, similarity)
@@ -52,7 +53,7 @@ public final class SemanticSearch: @unchecked Sendable {
         .prefix(20)
 
         return scored.map { (note, _) in
-            SearchResult(id: UUID().uuidString, note: note, snippet: note.content.prefix(100).description)
+            SearchResult(id: UUID().uuidString, note: note, snippet: note.source.prefix(100).description)
         }
     }
 
