@@ -70,8 +70,8 @@ struct WikiLinkTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectWikiTests-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
-        _ = try store.createNote(title: "Target Note", content: "x")
+        let store = try GraphStore(folder: tempDir)
+        _ = try store.createNote(title: "Target Note", body: "x")
 
         let result = WikiLink.resolve(target: "Target Note", store: store)
         #expect(result != nil)
@@ -84,7 +84,7 @@ struct WikiLinkTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectWikiTests2-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
         let result = WikiLink.resolve(target: "Nonexistent Note", store: store)
         #expect(result == nil)

@@ -1,13 +1,14 @@
 import SwiftUI
+import AppKit
 import Reflect
 import Security
 
 struct SettingsView: View {
+    @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
     @State private var settings = BYOKSettings()
     @State private var settingsStore = SettingsStore()
     @State private var gitStatus: String = ""
-    @State private var isConfigured: Bool = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +33,7 @@ struct SettingsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    graphSection
                     apiKeySection
                     gitSection
                     aboutSection
@@ -39,11 +41,35 @@ struct SettingsView: View {
                 .padding(20)
             }
         }
-        .frame(width: 420, height: 480)
+        .frame(width: 460, height: 560)
         .background(Theme.surface)
         .onAppear {
             settings = settingsStore.settings
-            isConfigured = !settings.apiKey.isEmpty
+            refreshGitStatus()
+        }
+    }
+
+    private var graphSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("GRAPH")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+                .tracking(0.04)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(appState.store.folder.path)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(2)
+                Button("Choose Notes Folder…") {
+                    chooseGraphFolder()
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
         }
     }
 
@@ -76,7 +102,7 @@ struct SettingsView: View {
                     SecureField("sk-...", text: $settings.apiKey)
                         .font(.system(size: 12, design: .monospaced))
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 200)
+                        .frame(width: 220)
                 }
 
                 HStack {
@@ -87,28 +113,21 @@ struct SettingsView: View {
                     TextField("text-embedding-3-small", text: $settings.model)
                         .font(.system(size: 12))
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 200)
+                        .frame(width: 220)
                 }
             }
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.radius)
-                    .fill(Theme.surfaceSunken)
-            )
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
 
             Button {
                 settingsStore.settings = settings
-                isConfigured = !settings.apiKey.isEmpty
             } label: {
                 Text("Save")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
-                    .background(
-                        RoundedRectangle(cornerRadius: Theme.radius)
-                            .fill(Theme.accent)
-                    )
+                    .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.accent))
             }
             .buttonStyle(.plain)
         }
@@ -121,31 +140,19 @@ struct SettingsView: View {
                 .foregroundStyle(Theme.textMuted)
                 .tracking(0.04)
 
-            VStack(spacing: 8) {
-                if !gitStatus.isEmpty {
-                    Text(gitStatus)
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.textSecondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(gitStatus)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.textSecondary)
+                Button("Check Status") {
+                    refreshGitStatus()
                 }
-                HStack(spacing: 8) {
-                    Button("Check Status") {
-                        checkGitStatus()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-
-                    Button("Commit & Push") {
-                        checkGitStatus()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
             .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.radius)
-                    .fill(Theme.surfaceSunken)
-            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
         }
     }
 
@@ -169,17 +176,23 @@ struct SettingsView: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.radius)
-                    .fill(Theme.surfaceSunken)
-            )
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
         }
     }
 
-    private func checkGitStatus() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Reflect", isDirectory: true)
-        let gitSync = GitSync(directory: base)
+    private func chooseGraphFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        if panel.runModal() == .OK, let url = panel.url {
+            appState.switchGraph(to: url)
+        }
+    }
+
+    private func refreshGitStatus() {
+        let gitSync = GitSync(directory: appState.store.folder)
         do {
             let status = try gitSync.status()
             if status.hasChanges {
@@ -188,7 +201,7 @@ struct SettingsView: View {
                 gitStatus = "Repository is clean"
             }
         } catch {
-            gitStatus = "Not a git repo: \(error.localizedDescription)"
+            gitStatus = "Not a git repository"
         }
     }
 }

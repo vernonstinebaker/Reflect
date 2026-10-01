@@ -1,52 +1,6 @@
 import SwiftUI
 import Reflect
 
-struct GraphView: View {
-    @Environment(AppState.self) private var appState
-    @State private var graph: Graph = Graph()
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text("Knowledge Graph")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                Spacer()
-                Button {
-                    let newGraph = GraphBuilder.build(store: appState.store)
-                    withAnimation(.easeInOut(duration: 0.3)) {
-                        graph = newGraph
-                    }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textSecondary)
-                }
-                .buttonStyle(.plain)
-                Button {
-                    appState.showGraph = false
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.textMuted)
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
-
-            Divider()
-
-            GraphCanvasView(graph: graph)
-        }
-        .frame(minWidth: 700, minHeight: 500)
-        .background(Theme.surface)
-        .onAppear {
-            graph = GraphBuilder.build(store: appState.store)
-        }
-    }
-}
-
 struct GraphCanvasView: View {
     @Environment(AppState.self) private var appState
     var graph: Graph = Graph()
@@ -66,22 +20,19 @@ struct GraphCanvasView: View {
     private func computeLayout(_ graph: Graph, in size: CGSize) -> [String: CGPoint] {
         guard !graph.nodes.isEmpty else { return [:] }
         let center = CGPoint(x: size.width / 2, y: size.height / 2)
-        let radius = min(size.width, size.height) / 2.5
         var positions: [String: CGPoint] = [:]
 
         let components = GraphBuilder.connectedComponents(graph: graph)
         for (componentIndex, component) in components.enumerated() {
-            let componentCenter = CGPoint(
-                x: center.x + CGFloat(componentIndex - components.count / 2) * 120,
-                y: center.y
-            )
+            let column = componentIndex - components.count / 2
+            let componentCenter = CGPoint(x: center.x + CGFloat(column) * 140, y: center.y)
             let componentRadius = max(60, CGFloat(component.count) * 30)
             for (nodeIndex, node) in component.enumerated() {
                 let angle = 2 * .pi * Double(nodeIndex) / Double(max(component.count, 1))
-                let r = componentRadius * 0.8
+                let radius = componentRadius * 0.8
                 positions[node.id] = CGPoint(
-                    x: componentCenter.x + cos(angle) * r,
-                    y: componentCenter.y + sin(angle) * r
+                    x: componentCenter.x + cos(angle) * radius,
+                    y: componentCenter.y + sin(angle) * radius
                 )
             }
         }
@@ -104,13 +55,11 @@ struct GraphCanvasView: View {
         ForEach(graph.nodes) { node in
             if let pos = positions[node.id] {
                 Button {
-                    appState.selectedNoteID = node.id
-                    appState.viewMode = .notes
-                    appState.showGraph = false
+                    appState.openNote(id: node.id)
                 } label: {
                     VStack(spacing: 4) {
                         Circle()
-                            .fill(appState.selectedNoteID == node.id ? Theme.indigo600 : Theme.indigo500)
+                            .fill(appState.selectedNote?.id == node.id ? Theme.indigo600 : Theme.indigo500)
                             .frame(width: 12, height: 12)
                         Text(node.title)
                             .font(.system(size: 10, weight: .medium))

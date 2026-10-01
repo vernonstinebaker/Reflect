@@ -10,11 +10,11 @@ struct GraphBuilderTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectGraphTests-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
-        let a = try store.createNote(title: "Alpha", content: "Links to [[Beta]] and [[Gamma]]")
-        let b = try store.createNote(title: "Beta", content: "Links back to [[Alpha]]")
-        let c = try store.createNote(title: "Gamma", content: "No links here")
+        let a = try store.createNote(title: "Alpha", body: "Links to [[Beta]] and [[Gamma]]")
+        let b = try store.createNote(title: "Beta", body: "Links back to [[Alpha]]")
+        let c = try store.createNote(title: "Gamma", body: "No links here")
 
         let graph = GraphBuilder.build(store: store)
         #expect(graph.nodes.count == 3)
@@ -35,9 +35,9 @@ struct GraphBuilderTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectGraphTests2-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
-        _ = try store.createNote(title: "Isolated", content: "No links at all")
+        _ = try store.createNote(title: "Isolated", body: "No links at all")
 
         let graph = GraphBuilder.build(store: store)
         #expect(graph.nodes.count == 1)
@@ -50,11 +50,11 @@ struct GraphBuilderTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectGraphTests3-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
-        _ = try store.createNote(title: "A", content: "goes to [[B]]")
-        _ = try store.createNote(title: "B", content: "goes to [[C]]")
-        _ = try store.createNote(title: "C", content: "goes to [[A]]")
+        _ = try store.createNote(title: "A", body: "goes to [[B]]")
+        _ = try store.createNote(title: "B", body: "goes to [[C]]")
+        _ = try store.createNote(title: "C", body: "goes to [[A]]")
 
         let graph = GraphBuilder.build(store: store)
         let hasCycle = GraphBuilder.hasCycle(graph: graph)
@@ -67,11 +67,11 @@ struct GraphBuilderTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectGraphTests4-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
-        _ = try store.createNote(title: "A", content: "goes to [[B]]")
-        _ = try store.createNote(title: "B", content: "goes to [[C]]")
-        _ = try store.createNote(title: "C", content: "no outgoing links")
+        _ = try store.createNote(title: "A", body: "goes to [[B]]")
+        _ = try store.createNote(title: "B", body: "goes to [[C]]")
+        _ = try store.createNote(title: "C", body: "no outgoing links")
 
         let graph = GraphBuilder.build(store: store)
         let hasCycle = GraphBuilder.hasCycle(graph: graph)
@@ -84,12 +84,12 @@ struct GraphBuilderTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectGraphTests5-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
-        _ = try store.createNote(title: "A", content: "links [[B]]")
-        _ = try store.createNote(title: "B", content: "linked from A")
-        _ = try store.createNote(title: "X", content: "isolated note")
-        _ = try store.createNote(title: "Y", content: "isolated note too")
+        _ = try store.createNote(title: "A", body: "links [[B]]")
+        _ = try store.createNote(title: "B", body: "linked from A")
+        _ = try store.createNote(title: "X", body: "isolated note")
+        _ = try store.createNote(title: "Y", body: "isolated note too")
 
         let graph = GraphBuilder.build(store: store)
         let comps = GraphBuilder.connectedComponents(graph: graph)
@@ -106,11 +106,11 @@ struct GraphBuilderTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectGraphTests6-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
-        _ = try store.createNote(title: "A", content: "[[B]] [[C]]")
-        _ = try store.createNote(title: "B", content: "[[A]]")
-        _ = try store.createNote(title: "C", content: "")
+        _ = try store.createNote(title: "A", body: "[[B]] [[C]]")
+        _ = try store.createNote(title: "B", body: "[[A]]")
+        _ = try store.createNote(title: "C", body: "")
 
         let graph = GraphBuilder.build(store: store)
         #expect(graph.nodes.count == 3)
@@ -123,9 +123,9 @@ struct GraphBuilderTests {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ReflectGraphTests7-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        let store = NotesStore(directory: tempDir)
+        let store = try GraphStore(folder: tempDir)
 
-        let a = try store.createNote(title: "A", content: "links to [[Nonexistent]]")
+        let a = try store.createNote(title: "A", body: "links to [[Nonexistent]]")
 
         let graph = GraphBuilder.build(store: store)
         #expect(graph.nodes.count == 1)

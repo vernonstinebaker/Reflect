@@ -80,7 +80,7 @@ struct SidebarView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 1) {
-                        ForEach(appState.filteredNotes) { note in
+                        ForEach(appState.filteredNotes, id: \.path) { note in
                             noteRow(note)
                         }
                     }
@@ -117,15 +117,17 @@ struct SidebarView: View {
                 }
             }
         }
+        .padding(.bottom, 10)
     }
 
-    private func sidebarItem(icon: String, label: String, mode: AppState.ViewMode) -> some View {
+    private func sidebarItem(icon: String, label: String, mode: ViewMode) -> some View {
         Button {
-            appState.viewMode = mode
             appState.selectedTag = nil
             appState.searchQuery = ""
             if mode == .daily {
-                appState.openDailyNote()
+                appState.openToday()
+            } else {
+                appState.viewMode = mode
             }
         } label: {
             HStack(spacing: 8) {
@@ -147,14 +149,14 @@ struct SidebarView: View {
         .buttonStyle(.plain)
     }
 
-    private func noteRow(_ note: Note) -> some View {
+    private func noteRow(_ note: GraphNote) -> some View {
         Button {
-            appState.selectedNoteID = note.id
+            appState.selectedPath = note.path
             appState.viewMode = .notes
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(note.title)
+                    Text(note.displayTitle.isEmpty ? "Untitled" : note.displayTitle)
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
                         .foregroundStyle(Theme.text)
@@ -163,13 +165,17 @@ struct SidebarView: View {
                         .font(.system(size: 10))
                         .foregroundStyle(Theme.textMuted)
                 }
-                if !note.content.isEmpty {
-                    Text(note.content.prefix(80))
+                let snippet = note.source
+                    .split(separator: "\n", omittingEmptySubsequences: true)
+                    .dropFirst() // skip the H1 title line
+                    .joined(separator: " ")
+                if !snippet.isEmpty {
+                    Text(snippet)
                         .font(.system(size: 11))
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
                 }
-                let tags = TagParser.parseAll(from: note.content)
+                let tags = TagParser.parseAll(from: note.source)
                 if !tags.isEmpty {
                     HStack(spacing: 4) {
                         ForEach(tags.prefix(3), id: \.self) { tag in
@@ -178,9 +184,7 @@ struct SidebarView: View {
                                 .foregroundStyle(Theme.accentSoftText)
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
-                                .background(
-                                    Capsule().fill(Theme.accentSoft)
-                                )
+                                .background(Capsule().fill(Theme.accentSoft))
                         }
                         if tags.count > 3 {
                             Text("+\(tags.count - 3)")
@@ -194,7 +198,7 @@ struct SidebarView: View {
             .padding(.vertical, 6)
             .background(
                 RoundedRectangle(cornerRadius: Theme.radiusSm)
-                    .fill(appState.selectedNoteID == note.id ? Theme.accentSoft : Color.clear)
+                    .fill(appState.selectedPath == note.path ? Theme.accentSoft : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -212,13 +216,12 @@ struct SidebarView: View {
                 Text("#\(tag)")
                     .font(.system(size: 11, weight: .medium))
             }
-            .foregroundStyle(appState.selectedTag == tag ? Theme.text : Theme.textSecondary)
+            .foregroundStyle(appState.selectedTag == tag ? Color.white : Theme.textSecondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(
                 Capsule().fill(appState.selectedTag == tag ? Theme.accent : Theme.coolgray100)
             )
-            .foregroundStyle(appState.selectedTag == tag ? Color.white : Theme.textSecondary)
         }
         .buttonStyle(.plain)
     }

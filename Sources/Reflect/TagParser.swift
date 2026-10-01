@@ -20,17 +20,16 @@ public enum TagParser: Sendable {
     }
 
     @MainActor
-    public static func notesWithTag(_ tag: String, store: NotesStore) -> [Note] {
-        store.allNotes.filter { note in
-            parseAll(from: note.content).contains(tag) || parseAll(from: note.title).contains(tag)
+    public static func notesWithTag(_ tag: String, store: GraphStore) -> [GraphNote] {
+        store.notes.filter { note in
+            parseAll(from: note.source).contains(tag) || parseAll(from: note.title).contains(tag)
         }
     }
 
-    @MainActor
-    public static func allTags(from notes: [Note]) -> [String] {
+    public static func allTags(from notes: [GraphNote]) -> [String] {
         var allTags = Set<String>()
         for note in notes {
-            allTags.formUnion(parseAll(from: note.content))
+            allTags.formUnion(parseAll(from: note.source))
             allTags.formUnion(parseAll(from: note.title))
         }
         return allTags.sorted()

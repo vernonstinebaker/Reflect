@@ -108,6 +108,12 @@ public final class GraphStore {
         )
     }
 
+    // A rename away from the untitled placeholder is a birth rename, not a
+    // retitle: the placeholder must not survive as an alias.
+    private func isAliasWorthyTitle(_ title: String) -> Bool {
+        title != "Untitled"
+    }
+
     private func isManagedPath(_ path: String, id: String?) -> Bool {
         guard path.hasPrefix("\(GraphPaths.notesDir)/"),
               path.hasSuffix(".md"),
@@ -165,14 +171,48 @@ public final class GraphStore {
     }
 
     public func save(path: String, source: String) throws {
-        guard note(path: path) != nil else {
+        guard let current = note(path: path) else {
             throw GraphStoreError.noteNotFound(path: path)
         }
-        try write(path: path, source: source)
-        guard let refreshed = try loadNote(path: path) else {
-            throw GraphStoreError.writeFailed(path)
+        var writePath = path
+        var source = source
+        let newTitle = NoteSource.title(
+            in: Frontmatter.split(source).body,
+            frontmatterTitle: Frontmatter.parse(Frontmatter.split(source).raw).data.title
+        ) ?? ""
+        if current.managed && !newTitle.isEmpty && newTitle != current.title {
+            let parsed = Frontmatter.parse(Frontmatter.split(source).raw)
+            if isAliasWorthyTitle(current.title) && !parsed.data.aliases.contains(current.title) {
+                source = Frontmatter.upsert(source, aliases: parsed.data.aliases + [current.title])
+            }
+            let slug = Slug.forTitle(newTitle)
+            writePath = try availablePath(forSlug: slug, excluding: path)
+            if writePath != path {
+                try FileManager.default.moveItem(at: url(for: path), to: url(for: writePath))
+            }
+        }
+        try write(path: writePath, source: source)
+        if writePath != path {
+            notes.removeAll { $0.path == path }
+        }
+        guard let refreshed = try loadNote(path: writePath) else {
+            throw GraphStoreError.writeFailed(writePath)
         }
         upsertNote(refreshed)
+    }
+
+    public func body(of path: String) -> String {
+        guard let note = note(path: path) else { return "" }
+        return Frontmatter.split(note.source).body
+    }
+
+    public func saveBody(path: String, body: String) throws {
+        guard let current = note(path: path) else {
+            throw GraphStoreError.noteNotFound(path: path)
+        }
+        let split = Frontmatter.split(current.source)
+        let source = split.raw == nil ? body : "---\n\(split.raw!)\n---\n\n\(body)"
+        try save(path: path, source: source)
     }
 
     public func retitle(path: String, to newTitle: String) throws {
@@ -181,14 +221,14 @@ public final class GraphStore {
         }
         let trimmed = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         var source = NoteSource.retitle(current.source, to: trimmed)
-        if !current.title.isEmpty && current.title != trimmed {
+        if !current.title.isEmpty && isAliasWorthyTitle(current.title) && current.title != trimmed {
             let parsed = Frontmatter.parse(Frontmatter.split(source).raw)
             if !parsed.data.aliases.contains(current.title) {
                 source = Frontmatter.upsert(source, aliases: parsed.data.aliases + [current.title])
             }
         }
         var newPath = path
-        if current.managed {
+        if current.managed && !trimmed.isEmpty {
             let slug = Slug.forTitle(trimmed)
             newPath = try availablePath(forSlug: slug, excluding: path)
             if newPath != path {

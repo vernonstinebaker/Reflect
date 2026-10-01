@@ -12,7 +12,7 @@ struct WorkspaceView: View {
             case .notes:
                 NoteEditorView()
             case .graph:
-                GraphCanvasView()
+                GraphWorkspaceView()
             case .search:
                 SearchView()
             }
@@ -24,15 +24,15 @@ struct WorkspaceView: View {
 
 struct DailyView: View {
     @Environment(AppState.self) private var appState
-    @State private var noteText: String = ""
-    @State private var isLoaded: Bool = false
+    @State private var bodyText = ""
+    @State private var loadedPath: String?
 
     var body: some View {
         VStack(spacing: 0) {
             dailyHeader
             Divider()
-            if let note = appState.dailyNote {
-                TextEditor(text: $noteText)
+            if appState.selectedNote != nil {
+                TextEditor(text: $bodyText)
                     .font(.system(size: 16, design: .serif))
                     .lineSpacing(6)
                     .scrollContentBackground(.hidden)
@@ -40,37 +40,74 @@ struct DailyView: View {
                     .padding(.horizontal, 24)
                     .padding(.vertical, 16)
                     .frame(maxWidth: .infinity)
-                    .onChange(of: noteText) {
-                        appState.saveNote(note)
+                    .onChange(of: bodyText) {
+                        if let path = appState.selectedPath {
+                            appState.saveBody(path: path, body: bodyText)
+                        }
                     }
             } else {
-                Text("Loading daily note...")
+                Text("No daily note for this day yet.")
                     .foregroundStyle(Theme.textMuted)
             }
         }
         .onAppear {
-            if let note = appState.dailyNote {
-                noteText = note.content
-                isLoaded = true
-            }
+            appState.openDaily(date: appState.selectedDate)
+            loadBody()
+        }
+        .onChange(of: appState.selectedDate) {
+            appState.openDaily(date: appState.selectedDate)
+            loadBody()
+        }
+        .onChange(of: appState.selectedPath) {
+            loadBody()
         }
     }
 
+    private func loadBody() {
+        guard let path = appState.selectedPath, loadedPath != path else { return }
+        bodyText = appState.store.body(of: path)
+        loadedPath = path
+    }
+
     private var dailyHeader: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(todayLabel)
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(Theme.text)
-                Text(todayISO)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textMuted)
+        HStack(spacing: 12) {
+            Button {
+                appState.previousDay()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
             }
+            .buttonStyle(.plain)
+
+            Text(dayLabel)
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(Theme.text)
+
+            Button {
+                appState.nextDay()
+            } label: {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                appState.openToday()
+            } label: {
+                Text("Today")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.accent)
+            }
+            .buttonStyle(.plain)
+
             Spacer()
+
             Button {
                 appState.viewMode = .notes
             } label: {
-                Text("View All Notes")
+                Text("All Notes")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.accent)
             }
@@ -80,96 +117,87 @@ struct DailyView: View {
         .padding(.vertical, 12)
     }
 
-    private var todayLabel: String {
+    private var dayLabel: String {
         let formatter = DateFormatter()
         formatter.dateStyle = .full
-        return formatter.string(from: Date())
-    }
-
-    private var todayISO: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: Date())
+        return formatter.string(from: appState.selectedDate)
     }
 }
 
 struct NoteEditorView: View {
     @Environment(AppState.self) private var appState
-    @State private var titleText: String = ""
-    @State private var contentText: String = ""
+    @State private var bodyText = ""
     @State private var loadedNoteID: String?
+    @State private var isPreview = false
 
     var body: some View {
         Group {
-            if let note = appState.selectedNote, note.id == loadedNoteID {
+            if let note = appState.selectedNote {
                 VStack(spacing: 0) {
-                    noteHeader(note)
+                    editorHeader(note)
                     Divider()
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(MarkdownParser.parse(contentText)) { block in
-                                markdownBlock(block)
-                            }
+                    if isPreview {
+                        ScrollView {
+                            MarkdownBlocksView(markdown: bodyText)
+                                .frame(maxWidth: 46 * 16)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 24)
+                                .padding(.vertical, 20)
                         }
-                        .frame(maxWidth: 46 * 16)
-                        .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 20)
+                    } else {
+                        TextEditor(text: $bodyText)
+                            .font(.system(size: 16, design: .serif))
+                            .lineSpacing(6)
+                            .scrollContentBackground(.hidden)
+                            .frame(maxWidth: 46 * 16)
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 16)
+                            .frame(maxWidth: .infinity)
+                            .onChange(of: bodyText) {
+                                if let path = appState.selectedPath {
+                                    appState.saveBody(path: path, body: bodyText)
+                                }
+                            }
                     }
                 }
-            } else if appState.selectedNote != nil {
-                VStack(spacing: 0) {
-                    noteHeader(appState.selectedNote!)
-                    Divider()
-                    TextEditor(text: $contentText)
-                        .font(.system(size: 16, design: .serif))
-                        .lineSpacing(6)
-                        .scrollContentBackground(.hidden)
-                        .frame(maxWidth: 46 * 16)
-                        .padding(.horizontal, 24)
-                        .padding(.vertical, 16)
-                        .frame(maxWidth: .infinity)
-                        .onChange(of: contentText) {
-                            if let note = appState.selectedNote {
-                                appState.saveNote(note)
-                            }
-                        }
-                }
-                .onAppear {
-                    if let note = appState.selectedNote {
-                        titleText = note.title
-                        contentText = note.content
-                        loadedNoteID = note.id
-                    }
+                .onAppear { loadIfNeeded(note) }
+                .onChange(of: appState.selectedPath) {
+                    loadIfNeeded(appState.selectedNote)
                 }
             } else {
                 emptyState
             }
         }
-        .onChange(of: appState.selectedNoteID) {
-            if let note = appState.selectedNote {
-                titleText = note.title
-                contentText = note.content
-                loadedNoteID = note.id
-            }
-        }
     }
 
-    private func noteHeader(_ note: Note) -> some View {
+    private func loadIfNeeded(_ note: GraphNote?) {
+        guard let note, loadedNoteID != note.id else { return }
+        bodyText = appState.store.body(of: note.path)
+        loadedNoteID = note.id
+    }
+
+    private func editorHeader(_ note: GraphNote) -> some View {
         HStack(spacing: 8) {
-            TextField("Note title", text: $titleText)
+            Text(note.displayTitle.isEmpty ? "Untitled" : note.displayTitle)
                 .font(.system(size: 20, weight: .medium))
-                .textFieldStyle(.plain)
-                .onChange(of: titleText) {
-                    if let n = appState.selectedNote {
-                        var updated = n
-                        updated.title = titleText
-                        appState.saveNote(updated)
-                    }
-                }
+                .foregroundStyle(Theme.text)
+            Text(note.path)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textMuted)
+                .lineLimit(1)
             Spacer()
             Button {
-                appState.deleteNote(note)
+                isPreview.toggle()
+            } label: {
+                Image(systemName: isPreview ? "pencil" : "eye")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut("e", modifiers: .command)
+
+            Button {
+                appState.deleteNote(path: note.path)
             } label: {
                 Image(systemName: "trash")
                     .font(.system(size: 13))
@@ -181,21 +209,58 @@ struct NoteEditorView: View {
         .padding(.vertical, 12)
     }
 
+    private var emptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "doc.text")
+                .font(.system(size: 40))
+                .foregroundStyle(Theme.textMuted)
+            Text("No Note Selected")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Theme.textSecondary)
+            Text("Select a note from the sidebar or create a new one")
+                .font(.system(size: 12))
+                .foregroundStyle(Theme.textMuted)
+            Button {
+                appState.createNote()
+            } label: {
+                Text("New Note")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Theme.accent))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+struct MarkdownBlocksView: View {
+    let markdown: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(MarkdownParser.parse(markdown)) { block in
+                markdownBlock(block)
+            }
+        }
+    }
+
     @ViewBuilder
     private func markdownBlock(_ block: MarkdownBlock) -> some View {
-        Group {
-            switch block.type {
-            case .heading(let level):
-                headingView(block, level: level)
-            case .paragraph:
-                paragraphView(block)
-            case .unorderedList:
-                unorderedListView(block)
-            case .orderedList:
-                orderedListView(block)
-            case .codeBlock:
-                codeBlockView(block)
-            }
+        switch block.type {
+        case .heading(let level):
+            headingView(block, level: level)
+        case .paragraph:
+            paragraphView(block)
+        case .unorderedList:
+            unorderedListView(block)
+        case .orderedList:
+            orderedListView(block)
+        case .codeBlock:
+            codeBlockView(block)
         }
     }
 
@@ -236,8 +301,8 @@ struct NoteEditorView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Text("\(index + 1).")
                         .font(.system(size: 16))
-                        .foregroundStyle(Theme.text)
                         .frame(width: 24, alignment: .trailing)
+                        .foregroundStyle(Theme.text)
                     Text(item)
                         .font(.system(size: 16, design: .serif))
                         .lineSpacing(4)
@@ -254,10 +319,7 @@ struct NoteEditorView: View {
             .foregroundStyle(Theme.coolgray800)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.radius)
-                    .fill(Theme.coolgray100)
-            )
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.coolgray100))
             .padding(.vertical, 8)
     }
 
@@ -269,127 +331,87 @@ struct NoteEditorView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, 4)
     }
-
-    private var emptyState: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "doc.text")
-                .font(.system(size: 40))
-                .foregroundStyle(Theme.textMuted)
-            Text("No Note Selected")
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Theme.textSecondary)
-            Text("Select a note from the sidebar or create a new one")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.textMuted)
-            Button {
-                appState.createNote()
-            } label: {
-                Text("New Note")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(
-                        Capsule().fill(Theme.accent)
-                    )
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 4)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
 }
 
 struct SearchView: View {
     @Environment(AppState.self) private var appState
-    @State private var query: String = ""
-    @State private var results: [SearchResult] = []
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 14))
-                    .foregroundStyle(Theme.textMuted)
-                TextField("Search notes...", text: $query)
-                    .font(.system(size: 14))
-                    .textFieldStyle(.plain)
-                    .onSubmit {
-                        performSearch()
-                    }
-                    .onChange(of: query) {
-                        if query.isEmpty {
-                            results = []
-                        }
-                    }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.radius)
-                    .fill(Theme.surfaceSunken)
-            )
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
-
+            searchField
             Divider().padding(.top, 12)
-
-            if results.isEmpty {
-                if query.isEmpty {
-                    Text("Type to search")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 32)
-                } else {
-                    Text("No results for \"\(query)\"")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.textMuted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 32)
-                }
+            if appState.searchResults.isEmpty {
+                emptyState
             } else {
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(results) { result in
-                            Button {
-                                appState.selectedNoteID = result.note.id
-                                appState.viewMode = .notes
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(result.note.title)
-                                        .font(.system(size: 14, weight: .medium))
-                                        .foregroundStyle(Theme.text)
-                                    if !result.snippet.isEmpty {
-                                        Text(result.snippet)
-                                            .font(.system(size: 12))
-                                            .foregroundStyle(Theme.textSecondary)
-                                            .lineLimit(2)
-                                    }
-                                }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(
-                                    RoundedRectangle(cornerRadius: Theme.radiusSm)
-                                        .fill(Theme.surfaceSunken)
-                                )
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 8)
-                }
+                resultsList
             }
         }
     }
 
-    private func performSearch() {
-        guard !query.isEmpty else { return }
-        let notes = appState.store.allNotes
-        results = (try? appState.searchIndex.search(query, notes: notes)) ?? []
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14))
+                .foregroundStyle(Theme.textMuted)
+            TextField("Search notes...", text: Bindable(appState).searchQuery)
+                .font(.system(size: 14))
+                .textFieldStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+    }
+
+    private var emptyState: some View {
+        Text(appState.searchQuery.isEmpty ? "Type to search" : "No results for “\(appState.searchQuery)”")
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.textMuted)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 32)
+    }
+
+    private var resultsList: some View {
+        ScrollView {
+            LazyVStack(spacing: 2) {
+                ForEach(appState.searchResults) { result in
+                    Button {
+                        appState.selectedPath = result.note.path
+                        appState.viewMode = .notes
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(result.note.displayTitle)
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Theme.text)
+                            if !result.snippet.isEmpty {
+                                Text(result.snippet)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: Theme.radiusSm).fill(Theme.surfaceSunken))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 8)
+        }
+    }
+}
+
+struct GraphWorkspaceView: View {
+    @Environment(AppState.self) private var appState
+
+    var body: some View {
+        let graph = GraphBuilder.build(store: appState.store)
+        GraphCanvasView(graph: graph)
     }
 }
 
@@ -425,10 +447,10 @@ struct ContextSidebarView: View {
         .background(Theme.surfaceSunken)
     }
 
-    private func contextForNote(_ note: Note) -> some View {
+    private func contextForNote(_ note: GraphNote) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                let tags = TagParser.parseAll(from: note.content)
+                let tags = TagParser.parseAll(from: note.source)
                 if !tags.isEmpty {
                     contextSection(title: "TAGS") {
                         HStack(spacing: 6) {
@@ -438,25 +460,23 @@ struct ContextSidebarView: View {
                                     .foregroundStyle(Theme.accentSoftText)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 3)
-                                    .background(
-                                        Capsule().fill(Theme.accentSoft)
-                                    )
+                                    .background(Capsule().fill(Theme.accentSoft))
                             }
                         }
                     }
                 }
 
-                let links = WikiLink.parseAll(from: note.content)
-                let resolvedLinks = links.compactMap { link -> (String, Note)? in
-                    guard let target = appState.store.allNotes.first(where: { $0.title == link.target }) else { return nil }
+                let links = WikiLink.parseAll(from: note.source)
+                let resolvedLinks = links.compactMap { link -> (String, GraphNote)? in
+                    guard let target = appState.store.resolve(title: link.target) else { return nil }
                     return (link.display, target)
                 }
                 if !resolvedLinks.isEmpty {
                     contextSection(title: "LINKED NOTES") {
                         VStack(alignment: .leading, spacing: 4) {
-                            ForEach(resolvedLinks, id: \.1.id) { display, target in
+                            ForEach(resolvedLinks, id: \.1.path) { display, target in
                                 Button {
-                                    appState.selectedNoteID = target.id
+                                    appState.selectedPath = target.path
                                     appState.viewMode = .notes
                                 } label: {
                                     HStack(spacing: 6) {
@@ -474,21 +494,24 @@ struct ContextSidebarView: View {
                     }
                 }
 
-                let backlinks = appState.store.allNotes.filter { other in
-                    other.id != note.id && WikiLink.parseAll(from: other.content).contains { $0.target == note.title }
+                let backlinks = appState.store.notes.filter { other in
+                    other.path != note.path
+                        && WikiLink.parseAll(from: other.source).contains { link in
+                            appState.store.resolve(title: link.target)?.path == note.path
+                        }
                 }
                 if !backlinks.isEmpty {
                     contextSection(title: "BACKLINKS") {
                         VStack(alignment: .leading, spacing: 4) {
-                            ForEach(backlinks) { source in
+                            ForEach(backlinks, id: \.path) { source in
                                 Button {
-                                    appState.selectedNoteID = source.id
+                                    appState.selectedPath = source.path
                                     appState.viewMode = .notes
                                 } label: {
                                     HStack(spacing: 6) {
                                         Image(systemName: "arrow.down.left")
                                             .font(.system(size: 10))
-                                        Text(source.title)
+                                        Text(source.displayTitle)
                                             .font(.system(size: 12))
                                         Spacer()
                                     }
@@ -502,10 +525,9 @@ struct ContextSidebarView: View {
 
                 contextSection(title: "METADATA") {
                     VStack(alignment: .leading, spacing: 6) {
-                        metadataRow("Created", note.createdAt)
-                        metadataRow("Modified", note.modifiedAt)
-                        metadataRow("Words", "\(note.content.split(whereSeparator: { $0.isWhitespace }).count)")
-                        metadataRow("Characters", "\(note.content.count)")
+                        metadataRow("Path", note.path)
+                        metadataRow("Modified", formatDate(note.modifiedAt))
+                        metadataRow("Words", "\(note.source.split(whereSeparator: { $0.isWhitespace }).count)")
                     }
                 }
             }
@@ -532,13 +554,14 @@ struct ContextSidebarView: View {
             Text(value)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Theme.text)
+                .lineLimit(1)
         }
     }
 
-    private func metadataRow(_ label: String, _ date: Date) -> some View {
+    private func formatDate(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
-        return metadataRow(label, formatter.string(from: date))
+        return formatter.string(from: date)
     }
 }
