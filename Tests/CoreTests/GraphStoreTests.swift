@@ -183,6 +183,23 @@ struct GraphStoreTests {
         try? FileManager.default.removeItem(at: trashedURL)
     }
 
+    @Test("editing a note does not reorder the list until reload")
+    func stableOrdering() throws {
+        let folder = makeFolder()
+        let store = try GraphStore(folder: folder)
+        _ = try store.createNote(title: "Alpha")
+        _ = try store.createNote(title: "Beta")
+        #expect(store.notes.map(\.title) == ["Beta", "Alpha"])
+
+        let alpha = try #require(store.note(path: "notes/alpha.md"))
+        try store.saveBody(path: alpha.path, body: "# Alpha\n\nedited body\n")
+        #expect(store.notes.map(\.title) == ["Beta", "Alpha"], "edits must not reshuffle")
+
+        try store.reload()
+        #expect(store.notes.map(\.title).first == "Alpha", "reload re-sorts by recency")
+        try? FileManager.default.removeItem(at: folder)
+    }
+
     @Test("private and pinned flags load from frontmatter")
     func flags() throws {
         let folder = makeFolder()

@@ -3,6 +3,7 @@ import Reflect
 
 struct SidebarView: View {
     @Environment(AppState.self) private var appState
+    @State private var noteFilter = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -120,8 +121,8 @@ struct SidebarView: View {
                 .padding(.bottom, 4)
             }
 
-            if appState.filteredNotes.isEmpty {
-                Text("No notes yet")
+            if visibleNotes.isEmpty {
+                Text(noteFilter.isEmpty ? "No notes yet" : "No matches")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textMuted)
                     .frame(maxWidth: .infinity)
@@ -129,14 +130,50 @@ struct SidebarView: View {
             } else {
                 ScrollView {
                     LazyVStack(spacing: 1) {
-                        ForEach(appState.filteredNotes, id: \.path) { note in
+                        ForEach(visibleNotes, id: \.path) { note in
                             noteRow(note)
                         }
                     }
                     .padding(.horizontal, 8)
                 }
             }
+
+            filterField
         }
+    }
+
+    private var visibleNotes: [GraphNote] {
+        guard !noteFilter.isEmpty else { return appState.filteredNotes }
+        let query = noteFilter.lowercased()
+        return appState.filteredNotes.filter {
+            $0.title.lowercased().contains(query)
+                || $0.source.lowercased().contains(query)
+                || $0.aliases.contains { $0.lowercased().contains(query) }
+        }
+    }
+
+    private var filterField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 10))
+                .foregroundStyle(Theme.textMuted)
+            TextField("Filter notes", text: $noteFilter)
+                .font(.system(size: 12))
+                .textFieldStyle(.plain)
+            if !noteFilter.isEmpty {
+                Button {
+                    noteFilter = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textMuted)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(Theme.surfaceSunken)
     }
 
     private var tagsSection: some View {
@@ -252,6 +289,19 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                appState.togglePin(path: note.path)
+            } label: {
+                Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
+            }
+            Divider()
+            Button(role: .destructive) {
+                appState.deleteNote(path: note.path)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
     }
 
     private func tagPill(_ tag: String) -> some View {

@@ -10,12 +10,7 @@ struct WorkspaceView: View {
             case .daily:
                 DailyView()
             case .notes:
-                HStack(spacing: 0) {
-                    NotesListPane()
-                        .frame(width: 270)
-                    Divider()
-                    NoteEditorView()
-                }
+                NoteEditorView()
             case .tasks:
                 TasksView()
             case .graph:
@@ -202,15 +197,6 @@ struct NoteEditorView: View {
                         )
                     }
                 }
-                .toolbar {
-                    #if os(iOS)
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if editorFocused {
-                            Button("Done") { editorFocused = false }
-                        }
-                    }
-                    #endif
-                }
                 .onAppear { loadIfNeeded(note) }
                 .onChange(of: appState.selectedPath) {
                     loadIfNeeded(appState.selectedNote)
@@ -300,45 +286,63 @@ struct NoteEditorView: View {
     }
 
     private func editorHeader(_ note: GraphNote) -> some View {
-        HStack(spacing: 8) {
-            Text(note.displayTitle.isEmpty ? "Untitled" : note.displayTitle)
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(Theme.text)
-            Text(note.path)
-                .font(.system(size: 11))
-                .foregroundStyle(Theme.textMuted)
-                .lineLimit(1)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(note.displayTitle.isEmpty ? "Untitled" : note.displayTitle)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                Text(note.path)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.textMuted)
+                    .lineLimit(1)
+            }
             Spacer()
-            Button {
+            headerButton(isPreview ? "pencil" : "eye", help: isPreview ? "Edit" : "Preview") {
                 isPreview.toggle()
-            } label: {
-                Image(systemName: isPreview ? "pencil" : "eye")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textSecondary)
             }
-            .buttonStyle(.plain)
-            .keyboardShortcut("e", modifiers: .command)
-
-            Button {
+            headerButton("paperclip", help: "Attach a file") {
                 attachFile(to: note.path)
-            } label: {
-                Image(systemName: "paperclip")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Theme.textMuted)
             }
-            .buttonStyle(.plain)
+            Menu {
+                Button {
+                    appState.togglePin(path: note.path)
+                } label: {
+                    Label(note.pinned.isPinned ? "Unpin" : "Pin", systemImage: "pin")
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.system(size: 15))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
+            }
+            .menuStyle(.borderlessButton)
 
-            Button {
-                appState.deleteNote(path: note.path)
-            } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.textMuted)
+            #if os(iOS)
+            if editorFocused {
+                Button("Done") { editorFocused = false }
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
             }
-            .buttonStyle(.plain)
+            #endif
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
+    }
+
+    private func headerButton(_ icon: String, help: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: 15))
+                .foregroundStyle(Theme.textSecondary)
+                .frame(width: 30, height: 30)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 
     private func attachFile(to path: String) {
