@@ -109,7 +109,9 @@ rendering ignores inline formats, hardcoded committer identity, no dark mode, ma
 **Deliverables**: `Sources/Reflect/{GraphPaths,ULID,Slug,Frontmatter,NoteSource,GraphStore,LegacyJSONImporter}.swift`.
 **Reference anchors**: `packages/core/src/graph/paths.ts`, `markdown/slug.ts`, `markdown/frontmatter.ts`,
 `markdown/keys.ts`, `markdown/note-title.ts`, `graph/create-note.ts`, `docs/readable-filenames.md`.
-**Status**: 🔲
+**Status**: ✅ Done. Notes: `notes/*.txt` classifies as attachment (matches reference — attachments
+are extension-based, not location-based); legacy JSON importer generates fresh ULIDs and is
+idempotent by target-path existence.
 
 ### Phase 11 — App rewiring on GraphStore + editor correctness (P0 fixes)
 **Goal**: The app reads/writes the Markdown graph; typing note content works and persists.
@@ -384,7 +386,7 @@ admin) intentionally absent; X/Twitter & YouTube rich embeds optional.
 | Phase | Status | Tests | Commit |
 |---|---|---|---|
 | 0–9 (history) | ✅ | 88 | 4e9e0ac |
-| 10 — Markdown graph data model | 🔲 | — | — |
+| 10 — Markdown graph data model | ✅ | 143 total | (this commit) |
 | 11 — App rewiring + editor correctness | 🔲 | — | — |
 | 12 — Backlinks, aliases, watcher | 🔲 | — | — |
 | 13 — Command palette | 🔲 | — | — |
