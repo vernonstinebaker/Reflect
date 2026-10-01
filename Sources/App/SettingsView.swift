@@ -40,6 +40,7 @@ struct SettingsView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    appearanceSection
                     graphSection
                     aiSection
                     apiKeySection
@@ -153,6 +154,35 @@ struct SettingsView: View {
             .buttonStyle(.plain)
         }
     }
+
+    private var appearanceSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("APPEARANCE")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.textMuted)
+                .tracking(0.04)
+            VStack(spacing: 8) {
+                HStack {
+                    Text("Theme")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Picker("", selection: $appearance) {
+                        Text("System").tag("system")
+                        Text("Light").tag("light")
+                        Text("Dark").tag("dark")
+                    }
+                    .labelsHidden()
+                    .frame(width: 110)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
+        }
+    }
+
+    @AppStorage("appearance") private var appearance = "system"
 
     private var aiSection: some View {
         VStack(alignment: .leading, spacing: 12) {
