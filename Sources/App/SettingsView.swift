@@ -208,14 +208,28 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.textMuted)
                     .tracking(0.04)
                 HStack {
-                    Text("Model")
+                    Text("Source")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.text)
                     Spacer()
-                    TextField("text-embedding-3-small", text: $providerConfig.embeddingsModel)
-                        .font(.system(size: 12))
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 220)
+                    Picker("", selection: $providerConfig.embeddingsSource) {
+                        Text("Apple on-device (default)").tag(EmbeddingsSource.apple)
+                        Text("External provider").tag(EmbeddingsSource.provider)
+                    }
+                    .labelsHidden()
+                    .frame(width: 240)
+                }
+                if providerConfig.embeddingsSource == .provider {
+                    HStack {
+                        Text("Model")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.text)
+                        Spacer()
+                        TextField("text-embedding-3-small", text: $providerConfig.embeddingsModel)
+                            .font(.system(size: 12))
+                            .textFieldStyle(.roundedBorder)
+                            .frame(width: 220)
+                    }
                 }
                 Text("Embeddings require your provider to serve /v1/embeddings. Local options: LM Studio or Ollama running an embedding model such as nomic-embed-text (Ollama: OLLAMA_ORIGINS=* ollama serve). The cache location below is where Reflect stores the computed vectors — it can be any folder you choose.")
                     .font(.system(size: 10))

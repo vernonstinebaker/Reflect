@@ -124,3 +124,49 @@ struct AIModelListTests {
         }
     }
 }
+
+@Suite("AppleNLEmbeddingProvider")
+struct AppleNLEmbeddingProviderTests {
+    @Test("dimension is positive and embed is deterministic")
+    func deterministic() async throws {
+        let provider = AppleNLEmbeddingProvider()
+        #expect(provider.dimension > 0)
+        let a = try await provider.embed(text: "meeting notes about the roadmap")
+        let b = try await provider.embed(text: "meeting notes about the roadmap")
+        #expect(a == b)
+        #expect(a.count == provider.dimension)
+    }
+
+    @Test("identical word bags embed identically")
+    func wordBag() async throws {
+        let provider = AppleNLEmbeddingProvider()
+        let a = try await provider.embed(text: "buy milk and eggs")
+        let b = try await provider.embed(text: "eggs and buy milk")
+        let cos = zip(a, b).map(*).reduce(0, +)
+        #expect(cos > 0.99, "same bag of words → same average vector")
+    }
+}
+
+@Suite("EmbeddingsSourceConfig")
+struct EmbeddingsSourceConfigTests {
+    @Test("defaults to Apple on-device embeddings")
+    func defaultSource() {
+        #expect(AIProviderConfig().embeddingsSource == .apple)
+    }
+
+    @Test("decoding a legacy payload without the source field yields Apple")
+    func legacyDecode() throws {
+        let legacy = #"{"name":"P","baseURL":"https://x/v1","apiKey":"k","chatModel":"m","embeddingsModel":"e","embeddingsCachePath":"","semanticSearchEnabled":false}"#
+        let config = try JSONDecoder().decode(AIProviderConfig.self, from: Data(legacy.utf8))
+        #expect(config.embeddingsSource == .apple)
+    }
+
+    @Test("provider source roundtrips")
+    func providerRoundtrip() throws {
+        var config = AIProviderConfig()
+        config.embeddingsSource = .provider
+        let data = try JSONEncoder().encode(config)
+        let decoded = try JSONDecoder().decode(AIProviderConfig.self, from: data)
+        #expect(decoded.embeddingsSource == .provider)
+    }
+}
