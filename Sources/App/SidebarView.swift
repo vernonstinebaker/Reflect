@@ -167,6 +167,8 @@ struct SidebarView: View {
         Button {
             if mode == .daily {
                 appState.openToday()
+            } else if mode == .graph {
+                appState.openGraph()
             } else {
                 appState.viewMode = mode
             }
@@ -192,8 +194,7 @@ struct SidebarView: View {
 
     private func noteRow(_ note: GraphNote) -> some View {
         Button {
-            appState.selectedPath = note.path
-            appState.viewMode = .notes
+            appState.openNote(path: note.path)
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {

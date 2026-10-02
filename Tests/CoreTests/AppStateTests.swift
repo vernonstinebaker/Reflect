@@ -218,3 +218,72 @@ struct AppStateDayFilterTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("NavigationHistory")
+@MainActor
+struct NavigationHistoryTests {
+    private func makeAppState() throws -> AppState {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-navhist-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        return AppState(store: store, searchIndex: SearchIndex(directory: dir))
+    }
+
+    @Test("graph → note → back returns to graph, forward returns to the note")
+    func backForward() throws {
+        let state = try makeAppState()
+        state.viewMode = .graph
+        state.openGraph()
+
+        let note = try state.store.createNote(title: "From Graph")
+        state.openNote(id: note.id)
+        #expect(state.viewMode == .notes)
+        #expect(state.selectedPath == note.path)
+
+        #expect(state.canGoBack)
+        state.goBack()
+        #expect(state.viewMode == .graph)
+
+        #expect(state.canGoForward)
+        state.goForward()
+        #expect(state.viewMode == .notes)
+        #expect(state.selectedPath == note.path)
+    }
+
+    @Test("new navigation truncates the forward stack")
+    func truncation() throws {
+        let state = try makeAppState()
+        state.openGraph()
+        let a = try state.store.createNote(title: "A")
+        let b = try state.store.createNote(title: "B")
+
+        state.openNote(id: a.id)
+        state.goBack()                       // back to graph
+        state.openNote(id: b.id)             // new branch — forward stack dies
+        #expect(state.canGoForward == false)
+        #expect(state.selectedPath == b.path)
+    }
+
+    @Test("same-location navigation is a no-op")
+    func dedupe() throws {
+        let state = try makeAppState()
+        let note = try state.store.createNote(title: "Same")
+        state.openNote(id: note.id)
+        state.openNote(id: note.id)
+        state.openNote(id: note.id)
+        #expect(state.canGoBack == false, "identical consecutive entries collapse")
+    }
+
+    @Test("programmatic selection updates don't create history entries")
+    func suppression() throws {
+        let state = try makeAppState()
+        let note = try state.store.createNote(title: "X")
+        state.navigate(to: .notes, path: note.path)
+        let depthBefore = state.historyCount
+
+        // A watcher-driven store change mutates selection without navigating.
+        state.recordProgrammaticSelection(path: note.path)
+        #expect(state.historyCount == depthBefore)
+    }
+}

@@ -21,6 +21,11 @@ struct ReflectApp: App {
                     .keyboardShortcut("d", modifiers: .command)
             }
             CommandGroup(after: .newItem) {
+                Button("Back") { appState.goBack() }
+                    .keyboardShortcut("[", modifiers: .command)
+                Button("Forward") { appState.goForward() }
+                    .keyboardShortcut("]", modifiers: .command)
+                Divider()
                 Button("Command Palette…") { appState.showPalette = true }
                     .keyboardShortcut("k", modifiers: .command)
                 Button("Ask Your Notes…") { appState.showChat = true }

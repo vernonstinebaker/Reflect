@@ -37,6 +37,25 @@ public final class AppState {
     /// ISO date; when set, the notes list shows the daily note for that date
     /// plus any note referencing it (links, scheduled tasks).
     public var selectedDayFilter: String?
+    /// Navigation history over (viewMode, selectedPath). Back/forward mirror
+    /// browser semantics; a new navigation truncates the forward stack.
+    private var history: [(mode: ViewMode, path: String?)] = []
+    private var historyIndex: Int = -1
+    private var suppressHistory = false
+
+    var historyCount: Int { history.count }
+    public var canGoBack: Bool { historyIndex > 0 }
+    public var canGoForward: Bool { historyIndex < history.count - 1 }
+    public var backLabel: String? {
+        guard canGoBack else { return nil }
+        let previous = history[historyIndex - 1]
+        switch previous.mode {
+        case .graph: return "Graph"
+        case .tasks: return "Tasks"
+        case .daily: return "Daily"
+        case .notes: return previous.path.map { store.note(path: $0)?.displayTitle ?? "Note" } ?? "Note"
+        }
+    }
     public var searchQuery: String = ""
     public var viewMode: ViewMode = .daily
     public var showSettings = false
@@ -119,8 +138,59 @@ public final class AppState {
 
     public func openNote(id: String) {
         guard let note = store.note(id: id) else { return }
-        selectedPath = note.path
-        viewMode = .notes
+        navigate(to: .notes, path: note.path)
+    }
+
+    public func openNote(path: String) {
+        navigate(to: .notes, path: path)
+    }
+
+    public func openGraph() {
+        navigate(to: .graph, path: nil)
+    }
+
+    // MARK: - Navigation history
+
+    func navigate(to mode: ViewMode, path: String?) {
+        guard !suppressHistory else { return }
+        let entry = (mode, path)
+        if historyIndex >= 0, historyIndex < history.count,
+           history[historyIndex].mode == entry.0 && history[historyIndex].path == entry.1 {
+            return
+        }
+        history.removeSubrange((historyIndex + 1)...)
+        history.append(entry)
+        historyIndex = history.count - 1
+        suppressHistory = true
+        defer { suppressHistory = false }
+        viewMode = mode
+        selectedPath = path
+    }
+
+    public func goBack() {
+        guard canGoBack else { return }
+        historyIndex -= 1
+        apply(history[historyIndex])
+    }
+
+    public func goForward() {
+        guard canGoForward else { return }
+        historyIndex += 1
+        apply(history[historyIndex])
+    }
+
+    private func apply(_ entry: (mode: ViewMode, path: String?)) {
+        suppressHistory = true
+        defer { suppressHistory = false }
+        viewMode = entry.mode
+        selectedPath = entry.path
+    }
+
+    /// Watcher/store-driven selection changes are recorded through this so the
+    /// history reflects only user-initiated navigation.
+    public func recordProgrammaticSelection(path: String?) {
+        suppressHistory = true
+        selectedPath = path
     }
 
     public func navigateToTitle(_ target: String) {
@@ -286,6 +356,7 @@ public final class AppState {
 
     public func openToday() {
         openDaily(date: Calendar.current.startOfDay(for: Date()))
+        navigate(to: .daily, path: selectedPath)
     }
 
     public func openDaily(date: Date) {
@@ -322,6 +393,7 @@ public final class AppState {
             selectedTag = nil
             viewMode = .notes
             try searchIndex.index(note: note)
+            navigate(to: .notes, path: note.path)
         } catch {
             errorMessage = "Could not create the note: \(error.localizedDescription)"
         }
