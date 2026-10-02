@@ -13,8 +13,10 @@ struct GraphCanvasView: View {
                 nodesLayer(positions: positions)
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .clipped()
         }
         .background(Theme.surfaceApp)
+        .clipped()
     }
 
     private func computeLayout(_ graph: Graph, in size: CGSize) -> [String: CGPoint] {
@@ -23,16 +25,24 @@ struct GraphCanvasView: View {
         var positions: [String: CGPoint] = [:]
 
         let components = GraphBuilder.connectedComponents(graph: graph)
+        // Fit every component inside the canvas: shrink the ring radius and
+        // the component spacing to the available width instead of letting
+        // nodes spill into neighbouring panes.
+        let maxRadius = min(150, max(60, CGFloat(graph.nodes.count) * 12))
+        let spacing: CGFloat = components.count > 1
+            ? max(60, min(150, (size.width - 2 * maxRadius - 48) / CGFloat(components.count - 1)))
+            : 0
+
         for (componentIndex, component) in components.enumerated() {
-            let column = componentIndex - components.count / 2
-            let componentCenter = CGPoint(x: center.x + CGFloat(column) * 140, y: center.y)
-            let componentRadius = max(60, CGFloat(component.count) * 30)
+            let offset = CGFloat(componentIndex) * spacing
+                - spacing * CGFloat(components.count - 1) / 2
+            let componentCenter = CGPoint(x: center.x + offset, y: center.y)
+            let componentRadius = min(maxRadius, max(60, CGFloat(component.count) * 30)) * 0.8
             for (nodeIndex, node) in component.enumerated() {
                 let angle = 2 * .pi * Double(nodeIndex) / Double(max(component.count, 1))
-                let radius = componentRadius * 0.8
                 positions[node.id] = CGPoint(
-                    x: componentCenter.x + cos(angle) * radius,
-                    y: componentCenter.y + sin(angle) * radius
+                    x: min(max(componentCenter.x + cos(angle) * componentRadius, 24), size.width - 24),
+                    y: min(max(componentCenter.y + sin(angle) * componentRadius, 24), size.height - 24)
                 )
             }
         }
