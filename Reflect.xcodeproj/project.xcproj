@@ -307,13 +307,6 @@
               ]
             },
             {
-              "path": "SettingsStore.swift",
-              "target-membership": [
-                "Reflect/compile-sources",
-                "ReflectiOS/compile-sources"
-              ]
-            },
-            {
               "path": "GraphBuilder.swift",
               "target-membership": [
                 "Reflect/compile-sources",
@@ -608,6 +601,18 @@
             },
             {
               "path": "SyncTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "AIProviderConfigTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "GitAppFlowTests.swift",
               "target-membership": [
                 "CoreTests/compile-sources"
               ]

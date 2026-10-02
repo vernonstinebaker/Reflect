@@ -11,7 +11,7 @@ final class ChatState {
 
     private var sessionID: String?
     private let history: ChatHistory
-    private let settingsStore = AIProviderSettingsStore()
+    private let configStore = AIProviderConfigStore()
     private unowned let appState: AppState
 
     init(appState: AppState) {
@@ -38,28 +38,18 @@ final class ChatState {
         history.append(role: .user, text: question, to: sessionID)
         messages = history.session(id: sessionID)?.messages ?? []
 
-        let settings = settingsStore.settings
-        guard let providerID = AIProviderID(rawValue: settings.providerID),
-              let apiKey = settings.key(for: settings.providerID) else {
-            statusText = "Add an AI provider key in Settings first."
+        let config = configStore.config
+        guard !config.apiKey.isEmpty, !config.baseURL.isEmpty else {
+            statusText = "Configure your AI provider (URL and API key) in Settings first."
             busy = false
             return
         }
 
-        let baseURL: URL
-        switch providerID {
-        case .openai: baseURL = URL(string: "https://api.openai.com")!
-        case .anthropic: baseURL = URL(string: "https://api.anthropic.com")!
-        case .google: baseURL = URL(string: "https://generativelanguage.googleapis.com")!
-        case .openrouter: baseURL = URL(string: "https://openrouter.ai/api")!
-        case .openaiCompatible: baseURL = URL(string: "https://api.openai.com")!
-        }
-
         let client = AIChatClient(
-            provider: providerID,
-            model: settings.model,
-            apiKey: apiKey,
-            baseURL: baseURL
+            provider: .openaiCompatible,
+            model: config.chatModel,
+            apiKey: config.apiKey,
+            baseURL: config.chatEndpointBase
         )
 
         guard let note = appState.selectedNote else {
@@ -83,7 +73,7 @@ final class ChatState {
             let answer = try await client.complete(
                 question: question,
                 context: assembled.context,
-                systemPrompt: settings.systemPrompt
+                systemPrompt: config.systemPrompt
             )
             history.append(role: .assistant, text: answer, to: sessionID)
             messages = history.session(id: sessionID)?.messages ?? []

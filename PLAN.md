@@ -471,6 +471,49 @@ with a date-grid navigation surface; daily-note + wiki-link date association per
 `[[YYYY-MM-DD]]` conventions.
 **Status**: ✅ Done (this commit). Also fixed here: graph edges missing for alias-titled notes.
 
+### Phase 31 — Single-provider AI configuration (OpenAI-compatible)
+**Goal**: One configurable provider: Name, Server URL, API key, and a chat model chosen from a
+dropdown populated live from the provider's `GET /models`. Embeddings get their own model setting
+and a user-selectable local cache location. The multi-provider catalog UI goes away.
+**Tests first**:
+- `AIProviderConfigTests`: config roundtrip through the store (in-memory backing), defaults,
+  chat-endpoint normalization (trailing `/v1` stripped so `/v1/chat/completions` is appended once).
+- `AIModelListTests`: `fetchModelIDs` issues `GET {base}/models` with `Authorization: Bearer`,
+  decodes `{"data":[{"id":...}]}`, and tolerates a missing key list.
+**Deliverables**: `AIProviderConfig` + `AIProviderConfigStore` (Keychain; injectable backing for
+tests) + `fetchModelIDs`; Settings UI: Name / URL / API Key / Model dropdown (fetched, with
+custom-entry fallback) / EMBEDDINGS model + cache-location picker + semantic toggle; ChatState and
+audio transcription rewired to the single config; provider catalog and the old BYOK /
+AIProviderSettings stores removed. SemanticSearch honors the configured embeddings cache path and
+model when embeddings run (search UI itself was removed in the Search-mode dump).
+**Reference anchors**: `core/src/ai/provider-config.ts` (single-config shape), `openai-compatible.ts`
+(`/models` listing), README "connected directly by the user".
+**Status**: ✅ Done. Single OpenAI-compatible config (name/URL/key) in Keychain with injectable
+in-memory backing for tests; chat model dropdown populated live from `GET /models` (custom id
+fallback); embeddings model + cache-location folder picker + semantic toggle; system prompt field;
+chat + audio transcription rewired to the one config (`/v1` normalization so both URL forms work);
+provider catalog and the old BYOK/AIProviderSettings stores deleted. Embeddings computation
+trigger is future scope (search UI was dumped in Phase 29's simplification) — config + cache
+location are honored by SemanticSearch when it runs.
+
+### Phase 32 — Git sync verification + honest feedback
+**Goal**: Confirm the app's exact git sequence works end-to-end, and make the Settings sync
+section report repository truth instead of failing silently.
+**Tests first**:
+- `GitAppFlowTests`: the app's real sequence — graph with notes → `initRepo` → status reports
+  changes → commit with the user's identity → status clean → log entry authored by that identity;
+  a re-commit attempt with a clean tree is detectable (status-first) rather than an error.
+**Deliverables**: Commit & Push button becomes status-first ("Nothing to commit — repository is
+clean." instead of a raw git failure); status line shows branch and last commit (hash + subject);
+initRepo is idempotent. Defects found during the run get fixed in this phase.
+**Reference anchors**: `core/src/sync/engine.ts` (commit cadence + status reporting), `docs/generic-git-remotes.md`.
+**Status**: ✅ Done. **Confirmed working**: the app's exact sequence (init twice for idempotency →
+status reports changes → commit with user identity → clean tree → log authored correctly) passes
+as `GitAppFlowTests` — the engine was never broken. The UI was the problem: Commit & Push now
+checks status first and says "Nothing to commit — repository is clean." instead of surfacing a raw
+git error, and the status line shows `branch · last-hash "subject" · clean/uncommitted` so every
+click has visible effect.
+
 ---
 
 ## Progress Tracker
@@ -498,7 +541,9 @@ with a date-grid navigation surface; daily-note + wiki-link date association per
 | 27 — CLI | ✅ | 242 total | (this commit) |
 | 28 — Deep links + capture | ✅ | 249 total | (this commit) |
 | 29 — Parity audit + release | ✅ | 259 | (prior) |
-| 30 — Calendar grid + day filter | ✅ | 257 total | (this commit) |
+| 30 — Calendar grid + day filter | ✅ | 257 | (prior) |
+| 31 — Single-provider AI config | ✅ | 260 | (this commit) |
+| 32 — Git sync verification | ✅ | 260 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

@@ -7,11 +7,11 @@ import Security
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.dismiss) private var dismiss
-    @State private var settings = BYOKSettings()
-    @State private var settingsStore = SettingsStore()
     @State private var gitStatus: String = ""
-    @State private var aiSettings = AIProviderSettings()
-    @State private var aiStore = AIProviderSettingsStore()
+    @State private var providerConfig = AIProviderConfig()
+    @State private var configStore = AIProviderConfigStore()
+    @State private var modelIDs: [String] = []
+    @State private var modelFetchNote = "" 
     @State private var gitName = UserDefaults.standard.string(forKey: "gitName") ?? ""
     @State private var gitEmail = UserDefaults.standard.string(forKey: "gitEmail") ?? ""
     @State private var gitRemote = UserDefaults.standard.string(forKey: "gitRemote") ?? ""
@@ -44,7 +44,6 @@ struct SettingsView: View {
                     calendarSection
                     graphSection
                     aiSection
-                    apiKeySection
                     gitSection
                     dataSection
                     aboutSection
@@ -54,10 +53,9 @@ struct SettingsView: View {
         }
         .frame(width: 460, height: 560)
         .background(Theme.surface)
-        .onAppear {
-            settings = settingsStore.settings
-            aiSettings = aiStore.settings
-            refreshGitStatus()
+        .task {
+            providerConfig = configStore.config
+            await loadModels()
         }
     }
 
@@ -82,76 +80,6 @@ struct SettingsView: View {
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
-        }
-    }
-
-    private var apiKeySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("EMBEDDINGS")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Theme.textMuted)
-                .tracking(0.04)
-
-            VStack(spacing: 8) {
-                HStack {
-                    Text("Provider")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.text)
-                    Spacer()
-                    Picker("", selection: $settings.providerName) {
-                        Text("OpenAI").tag("OpenAI")
-                        Text("Local").tag("Local")
-                    }
-                    .labelsHidden()
-                    .frame(width: 100)
-                }
-
-                HStack {
-                    Text("Semantic Search")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.text)
-                    Spacer()
-                    Toggle("", isOn: $settings.semanticSearchEnabled)
-                        .labelsHidden()
-                        .toggleStyle(.switch)
-                }
-
-                HStack {
-                    Text("API Key")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.text)
-                    Spacer()
-                    SecureField("sk-...", text: $settings.apiKey)
-                        .font(.system(size: 12, design: .monospaced))
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 220)
-                }
-
-                HStack {
-                    Text("Model")
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.text)
-                    Spacer()
-                    TextField("text-embedding-3-small", text: $settings.model)
-                        .font(.system(size: 12))
-                        .textFieldStyle(.roundedBorder)
-                        .frame(width: 220)
-                }
-            }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
-
-            Button {
-                settingsStore.settings = settings
-            } label: {
-                Text("Save")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.accent))
-            }
-            .buttonStyle(.plain)
         }
     }
 
@@ -213,57 +141,110 @@ struct SettingsView: View {
 
     private var aiSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("AI PROVIDERS (BYOK)")
+            Text("AI PROVIDER (OPENAI-COMPATIBLE)")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.textMuted)
                 .tracking(0.04)
 
             VStack(spacing: 8) {
                 HStack {
-                    Text("Provider")
+                    Text("Name")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.text)
                     Spacer()
-                    Picker("", selection: $aiSettings.providerID) {
-                        ForEach(AIProviderCatalog.all) { catalog in
-                            Text(catalog.label).tag(catalog.id)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 160)
+                    TextField("My AI Provider", text: $providerConfig.name)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 220)
                 }
-
                 HStack {
-                    Text("Model")
+                    Text("Server URL")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.text)
                     Spacer()
-                    Picker("", selection: $aiSettings.model) {
-                        let catalog = AIProviderCatalog.catalog(for: aiSettings.providerID)
-                        ForEach(catalog?.models ?? []) { model in
-                            Text(model.label).tag(model.id)
-                        }
-                    }
-                    .labelsHidden()
-                    .frame(width: 200)
+                    TextField("https://host/v1", text: $providerConfig.baseURL)
+                        .font(.system(size: 12, design: .monospaced))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 220)
                 }
-
                 HStack {
                     Text("API Key")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.text)
                     Spacer()
-                    SecureField("Provider API key", text: Binding(
-                        get: { aiSettings.keys[aiSettings.providerID] ?? "" },
-                        set: { aiSettings.keys[aiSettings.providerID] = $0 }
-                    ))
-                    .font(.system(size: 12, design: .monospaced))
+                    SecureField("Provider API key", text: $providerConfig.apiKey)
+                        .font(.system(size: 12, design: .monospaced))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 220)
+                }
+                HStack {
+                    Text("Chat model")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    modelPicker
+                        .frame(width: 220)
+                }
+                if !modelFetchNote.isEmpty {
+                    Text(modelFetchNote)
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.textMuted)
+                }
+
+                Divider()
+
+                Text("SYSTEM PROMPT")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+                    .tracking(0.04)
+                TextField("", text: $providerConfig.systemPrompt, axis: .vertical)
+                    .font(.system(size: 11))
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 220)
+                    .lineLimit(3...5)
+
+                Divider()
+
+                Text("EMBEDDINGS")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+                    .tracking(0.04)
+                HStack {
+                    Text("Model")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    TextField("text-embedding-3-small", text: $providerConfig.embeddingsModel)
+                        .font(.system(size: 12))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 220)
+                }
+                HStack {
+                    Text("Cache location")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Text(providerConfig.embeddingsCachePath.isEmpty
+                         ? "(graph folder)"
+                         : providerConfig.embeddingsCachePath)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                    Button("Choose…") { chooseEmbeddingsFolder() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.mini)
+                }
+                HStack {
+                    Text("Semantic search")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.text)
+                    Spacer()
+                    Toggle("", isOn: $providerConfig.semanticSearchEnabled)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
                 }
 
                 Button {
-                    aiStore.settings = aiSettings
+                    configStore.save(providerConfig)
+                    Task { await loadModels(force: true) }
                 } label: {
                     Text("Save AI Settings")
                         .font(.system(size: 12, weight: .medium))
@@ -275,7 +256,62 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
             }
             .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
+        }
+    }
+
+    @ViewBuilder
+    private var modelPicker: some View {
+        if modelIDs.isEmpty {
+            TextField("model id", text: $providerConfig.chatModel)
+                .font(.system(size: 12))
+                .textFieldStyle(.roundedBorder)
+        } else {
+            Picker("", selection: Binding(
+                get: { providerConfig.chatModel },
+                set: { providerConfig.chatModel = $0 }
+            )) {
+                let choices = providerConfig.chatModel.isEmpty || modelIDs.contains(providerConfig.chatModel)
+                    ? modelIDs
+                    : [providerConfig.chatModel] + modelIDs
+                ForEach(choices, id: \.self) { id in
+                    Text(id).tag(id)
+                }
+            }
+            .labelsHidden()
+        }
+    }
+
+    private func loadModels(force: Bool = false) async {
+        let config = configStore.config
+        guard !config.baseURL.isEmpty, !config.apiKey.isEmpty else { return }
+        if !force && !modelIDs.isEmpty { return }
+        modelFetchNote = "Loading models…"
+        do {
+            let ids = try await AIModelList.fetchModelIDs(
+                baseURL: config.baseURL.hasSuffix("/v1")
+                    ? URL(string: String(config.baseURL.dropLast(3)))!
+                    : URL(string: config.baseURL)!,
+                apiKey: config.apiKey
+            )
+            modelIDs = ids
+            modelFetchNote = ids.isEmpty ? "The provider listed no models." : "\(ids.count) models available"
+            if providerConfig.chatModel.isEmpty, let first = ids.first {
+                providerConfig.chatModel = first
+            }
+        } catch {
+            modelFetchNote = "Could not load models: \(error.localizedDescription)"
+        }
+    }
+
+    private func chooseEmbeddingsFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        if panel.runModal() == .OK, let url = panel.url {
+            providerConfig.embeddingsCachePath = url.path
         }
     }
 
@@ -309,21 +345,15 @@ struct SettingsView: View {
                         .foregroundStyle(Theme.accent)
                 }
                 HStack(spacing: 8) {
-                    Button("Check Status") {
-                        refreshGitStatus()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    Button("Commit & Push") {
-                        gitCommitAndPush()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                    Button("Pull") {
-                        gitPull()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                    Button("Check Status") { refreshGitStatus() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    Button("Commit & Push") { gitCommitAndPush() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    Button("Pull") { gitPull() }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                 }
             }
             .padding(12)
@@ -461,10 +491,14 @@ struct SettingsView: View {
         let gitSync = GitSync(directory: appState.store.folder)
         do {
             let status = try gitSync.status()
-            if status.hasChanges {
-                gitStatus = "Uncommitted changes: \(status.modifiedFiles.count + status.untrackedFiles.count) files"
+            let branch = (try? gitSync.currentBranch()) ?? "?"
+            if let last = try? gitSync.log(limit: 1).first {
+                let state = status.hasChanges ? "uncommitted" : "clean"
+                gitStatus = "\(branch) · \(last.hash.prefix(7)) “\(last.message)” · \(state)"
+            } else if status.hasChanges {
+                gitStatus = "\(branch) · \(status.modifiedFiles.count + status.untrackedFiles.count) uncommitted files"
             } else {
-                gitStatus = "Repository is clean"
+                gitStatus = "\(branch) · clean"
             }
             gitHasRemote = (try? gitSync.remoteURL(name: "origin")) != nil
         } catch {
@@ -476,10 +510,17 @@ struct SettingsView: View {
         let gitSync = GitSync(directory: appState.store.folder)
         do {
             try gitSync.initRepo()
+            let status = try gitSync.status()
+            guard status.hasChanges else {
+                gitStatus = "Nothing to commit — repository is clean."
+                return
+            }
+            let name = gitName.isEmpty ? "Reflect" : gitName
+            let email = gitEmail.isEmpty ? "reflect@localhost" : gitEmail
             try gitSync.commit(
                 message: "Sync from Reflect \(DateFormatter.localizedString(from: Date(), dateStyle: .short, timeStyle: .short))",
-                name: gitName.isEmpty ? "Reflect" : gitName,
-                email: gitEmail.isEmpty ? "reflect@localhost" : gitEmail
+                name: name,
+                email: email
             )
             if !gitRemote.isEmpty {
                 if !gitHasRemote {
