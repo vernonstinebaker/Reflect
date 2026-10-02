@@ -533,6 +533,27 @@ labelled back chip ("‹ Graph" when arriving from the graph) plus a forward che
 ⌘[/⌘] and mirrored as File-menu commands; sidebar note rows and graph nodes navigate through the
 stack. 266 tests.
 
+### Phase 34 — Idiomatic navigation + Graph on iOS
+**Goal**: Platform-correct navigation, nothing invented. macOS: selection-driven detail via the
+always-visible sidebar (NavigationSplitView idiom — like Apple Notes/Mail, no back buttons);
+iOS: `NavigationStack` with the system back chevron/gesture.
+**Tests first**:
+- `AppStateNavigationTests`: `openNote(id:)` selects the note and switches to the editor;
+  `openGraph()` switches to the graph pane; `openTasksRoot()` to tasks; `openToday()` to the
+  daily note — direct state transitions, no stack.
+**Deliverables**: navPath/NavEntry/push/pop machinery **removed** (it broke repeat-open and
+produced a window-toolbar back button macOS never shows); WorkspaceView reverted to the plain
+selection switch; Back/Forward menu items and ⌘[/⌘] removed; iOS keeps per-tab `NavigationStack`
+with system back and gains the Graph tab (shared canvas, node tap pushes the editor).
+**Reference anchors**: Apple HIG for macOS sidebar navigation; reference `routing/router.tsx`
+(iOS-style stack) — desktop uses selection, mobile uses the stack.
+**Status**: ✅ Done. navPath/NavEntry/push/pop/forward machinery **deleted**; WorkspaceView is the
+plain selection switch (pre-33 semantics that never broke); Back/Forward menu items and ⌘[/⌘]
+removed; iOS keeps per-tab NavigationStack with system back and the Graph tab. 265 tests. Process
+note: this phase churned (three broken intermediates) because scripted span-replaces hit shifting
+anchors — final change was made from a git-restored baseline with per-anchor verification; deploy
+now hard-kills the app and verifies the shipped dylib before relaunch.
+
 ---
 
 ## Progress Tracker
@@ -563,7 +584,8 @@ stack. 266 tests.
 | 30 — Calendar grid + day filter | ✅ | 257 | (prior) |
 | 31 — Single-provider AI config | ✅ | 260 | (this commit) |
 | 32 — Git sync verification | ✅ | 260 | (prior) |
-| 33 — Navigation history | ✅ | 266 total | (this commit) |
+| 33 — Navigation history | ✅ | 266 | (prior) |
+| 34 — Idiomatic navigation + Graph on iOS | ✅ | 265 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

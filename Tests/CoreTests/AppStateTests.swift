@@ -219,71 +219,50 @@ struct AppStateDayFilterTests {
     }
 }
 
-@Suite("NavigationHistory")
+@Suite("AppStateNavigationTests")
 @MainActor
-struct NavigationHistoryTests {
+struct AppStateNavigationTests {
     private func makeAppState() throws -> AppState {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("reflect-navhist-\(UUID().uuidString)")
+            .appendingPathComponent("reflect-nav-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let store = try GraphStore(folder: dir)
         return AppState(store: store, searchIndex: SearchIndex(directory: dir))
     }
 
-    @Test("graph → note → back returns to graph, forward returns to the note")
-    func backForward() throws {
+    @Test("openNote selects the note and shows the editor")
+    func openNote() throws {
         let state = try makeAppState()
-        state.viewMode = .graph
-        state.openGraph()
-
-        let note = try state.store.createNote(title: "From Graph")
+        let note = try state.store.createNote(title: "Target")
         state.openNote(id: note.id)
-        #expect(state.viewMode == .notes)
         #expect(state.selectedPath == note.path)
+        #expect(state.viewMode == .notes)
+        // Opening another note simply switches — every click displays its note.
+        let other = try state.store.createNote(title: "Other")
+        state.openNote(id: other.id)
+        #expect(state.selectedPath == other.path)
+        #expect(state.viewMode == .notes)
+    }
 
-        #expect(state.canGoBack)
-        state.goBack()
+    @Test("openGraph switches to the graph pane")
+    func openGraph() throws {
+        let state = try makeAppState()
+        state.openGraph()
         #expect(state.viewMode == .graph)
-
-        #expect(state.canGoForward)
-        state.goForward()
+        state.openNote(path: "notes/x.md")
         #expect(state.viewMode == .notes)
-        #expect(state.selectedPath == note.path)
-    }
-
-    @Test("new navigation truncates the forward stack")
-    func truncation() throws {
-        let state = try makeAppState()
         state.openGraph()
-        let a = try state.store.createNote(title: "A")
-        let b = try state.store.createNote(title: "B")
-
-        state.openNote(id: a.id)
-        state.goBack()                       // back to graph
-        state.openNote(id: b.id)             // new branch — forward stack dies
-        #expect(state.canGoForward == false)
-        #expect(state.selectedPath == b.path)
+        #expect(state.viewMode == .graph)
     }
 
-    @Test("same-location navigation is a no-op")
-    func dedupe() throws {
+    @Test("openTasksRoot switches to tasks; openToday returns to daily")
+    func roots() throws {
         let state = try makeAppState()
-        let note = try state.store.createNote(title: "Same")
-        state.openNote(id: note.id)
-        state.openNote(id: note.id)
-        state.openNote(id: note.id)
-        #expect(state.canGoBack == false, "identical consecutive entries collapse")
-    }
-
-    @Test("programmatic selection updates don't create history entries")
-    func suppression() throws {
-        let state = try makeAppState()
-        let note = try state.store.createNote(title: "X")
-        state.navigate(to: .notes, path: note.path)
-        let depthBefore = state.historyCount
-
-        // A watcher-driven store change mutates selection without navigating.
-        state.recordProgrammaticSelection(path: note.path)
-        #expect(state.historyCount == depthBefore)
+        state.openTasksRoot()
+        #expect(state.viewMode == .tasks)
+        state.openToday()
+        #expect(state.viewMode == .daily)
+        #expect(state.selectedPath?.hasPrefix("daily/") == true)
     }
 }
+

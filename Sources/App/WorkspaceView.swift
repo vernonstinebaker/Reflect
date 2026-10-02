@@ -285,40 +285,6 @@ struct NoteEditorView: View {
                     .lineLimit(1)
             }
             Spacer()
-            if appState.canGoBack {
-                Button {
-                    appState.goBack()
-                } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text(appState.backLabel ?? "Back")
-                            .font(.system(size: 12, weight: .medium))
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(Theme.accent)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(RoundedRectangle(cornerRadius: Theme.radiusSm).fill(Theme.accentSoft))
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut("[", modifiers: .command)
-                .help("Back (⌘[)")
-            }
-            if appState.canGoForward {
-                Button {
-                    appState.goForward()
-                } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Theme.textSecondary)
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut("]", modifiers: .command)
-                .help("Forward (⌘])")
-            }
             headerButton(isPreview ? "pencil" : "eye", help: isPreview ? "Edit" : "Preview") {
                 isPreview.toggle()
             }
