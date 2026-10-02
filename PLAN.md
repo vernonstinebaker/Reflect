@@ -635,6 +635,22 @@ carry `.link`, which is why the original preview links were dead — AttributedS
 a beta-toolchain assertion on the scoped subscript form required the `AttributeContainer`
 initializer form instead.
 
+### Phase 39 — Background UI tests (XCUITest, macOS)
+**Goal**: Real UI verification that runs headless in the background (`xcodebuild test` launches the
+app itself) — the pattern sibling projects use — covering the navigation flows that unit tests
+cannot see: sidebar → note editor, editor → preview, preview link click-through.
+**Tests first** (the XCUITest file IS the test):
+- `ReflectUITests.testSidebarToNote`: launch, click sidebar note row, assert editor header shows
+  the note title.
+- `ReflectUITests.testGraphPane`: click Graph, assert the canvas (note nodes) renders.
+- `ReflectUITests.testPreviewLinkNavigates`: open Babbage, ⌘E to preview, tap the embedded
+  "Analytical Engine" link, assert navigation to that note.
+**Deliverables**: `UITests` target (bundle.ui-testing, TEST_TARGET_NAME ReflectApp),
+`UITests/ReflectUITests.swift`, UITests scheme; accessibility labels on editor header controls as
+needed. This closes the "shipped without testing the UI" gap from Phases 34/36.
+**Reference anchors**: sibling `FDD/FDDUITests` (same project format, bundle.ui-testing target).
+**Status**: 🔲
+
 ---
 
 ## Progress Tracker

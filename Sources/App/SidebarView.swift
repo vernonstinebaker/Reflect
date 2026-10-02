@@ -204,6 +204,7 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(note.displayTitle)
         .contextMenu {
             Button(role: .destructive) {
                 appState.deleteNote(path: note.path)

@@ -667,6 +667,24 @@
           "id": "C3D4E5F6A7B8C9D0E1F2A3B4",
           "type": "wrapper.cfbundle",
           "index": false
+        },
+        {
+          "path": "<PRODUCTS>/UITests.xctest",
+          "id": "D9E0F1A2B3C4D5E6F7A8B9C0",
+          "type": "wrapper.cfbundle",
+          "index": false
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "path": "UITests",
+      "children": [
+        {
+          "path": "ReflectUITests.swift",
+          "target-membership": [
+            "UITests/compile-sources"
+          ]
         }
       ]
     }
@@ -820,6 +838,36 @@
         "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "TARGETED_DEVICE_FAMILY": "1,2"
+      }
+    },
+    {
+      "name": "UITests",
+      "id": "C9D0E1F2A3B4C5D6E7F8A9B0",
+      "product": "Products/UITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "dependencies": [
+        "ReflectApp"
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources"
+      ],
+      "build-settings": {
+        "CODE_SIGN_STYLE": "Automatic",
+        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks"
+        ],
+        "MACOSX_DEPLOYMENT_TARGET": "27.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "plus.agility.Reflect.UITests",
+        "PRODUCT_NAME": "UITests",
+        "SDKROOT": "macosx",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "TEST_TARGET_NAME": "ReflectApp"
       }
     }
   ],

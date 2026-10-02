@@ -11,8 +11,17 @@ public enum ViewMode: String, CaseIterable, Identifiable {
 
 public enum GraphLocation {
     public static let defaultsKey = "graphFolderPath"
+    /// UITests launch the app with this argument to get an isolated,
+    /// test-seeded graph instead of the user's real one.
+    public static let uiTestArgument = "-uitest-temp-graph"
 
     public static func current() -> URL {
+        if ProcessInfo.processInfo.arguments.contains(uiTestArgument) {
+            let dir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+                .appendingPathComponent("reflect-uitest-graph", isDirectory: true)
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            return dir
+        }
         if let saved = UserDefaults.standard.string(forKey: defaultsKey) {
             return URL(fileURLWithPath: saved)
         }
