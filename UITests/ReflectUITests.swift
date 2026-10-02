@@ -32,12 +32,11 @@ final class ReflectUITests: XCTestCase {
         try text.write(to: url, atomically: true, encoding: .utf8)
     }
 
-    /// Palette navigation — the reliable way to open a note in UI tests
-    /// (synthetic clicks on custom sidebar rows are unreliable on macOS).
+    /// Deep-link navigation — synthetic clicks on custom LazyVStack rows are
+    /// unreliable in UI tests on macOS; the app's own deep-link route is
+    /// deterministic.
     @MainActor
     private func openNoteViaDeepLink(_ app: XCUIApplication, title: String) {
-        // Synthetic clicks on custom LazyVStack rows are unreliable in UI
-        // tests on macOS; the app's own deep-link route is deterministic.
         guard let encoded = title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
               let url = URL(string: "reflect://note?title=" + encoded) else {
             XCTFail("bad deep link URL")
@@ -46,8 +45,40 @@ final class ReflectUITests: XCTestCase {
         NSWorkspace.shared.open(url)
     }
 
+    /// Failure diagnostics: what the UI actually exposed.
     @MainActor
-    func testSidebarRowOpensNote() throws {
+    private func debugUI(_ app: XCUIApplication) -> String {
+        app.debugDescription
+            .split(separator: "\n")
+            .filter { $0.contains("Button") || $0.contains("StaticText") }
+            .prefix(30)
+            .joined(separator: "\n")
+    }
+
+    @MainActor
+    func testDeepLinkOpensNote() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-temp-graph"]
+        app.launch()
+
+        openNoteViaDeepLink(app, title: "Babbage")
+        XCTAssertTrue(app.staticTexts["Babbage"].firstMatch.waitForExistence(timeout: 10),
+                      "editor should open the note")
+    }
+
+    @MainActor
+    func testGraphPane() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-temp-graph"]
+        app.launch()
+
+        app.buttons["Graph"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Ada Lovelace"].firstMatch.waitForExistence(timeout: 10),
+                      "graph nodes should be exposed with the note title")
+    }
+
+    @MainActor
+    func testPreviewLinkNavigates() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-uitest-temp-graph"]
         app.launch()
