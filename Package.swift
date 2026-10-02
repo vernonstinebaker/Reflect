@@ -7,6 +7,9 @@ let package = Package(
         .macOS(.v27),
         .iOS(.v27)
     ],
+    products: [
+        .library(name: "Reflect", targets: ["Reflect"])
+    ],
     targets: [
         .target(
             name: "Reflect",

@@ -2,7 +2,12 @@ import Foundation
 
 // MARK: - Single-provider configuration (OpenAI-compatible)
 
-public struct AIProviderConfig: Codable, Sendable, Equatable {
+public enum EmbeddingsSource: String, Codable, Sendable, Equatable {
+    case apple
+    case provider
+}
+
+public struct AIProviderConfig: Sendable, Equatable, Codable {
     public var name: String
     public var baseURL: String
     public var apiKey: String
@@ -13,6 +18,7 @@ public struct AIProviderConfig: Codable, Sendable, Equatable {
     public var embeddingsCachePath: String
     public var semanticSearchEnabled: Bool
     public var systemPrompt: String
+    public var embeddingsSource: EmbeddingsSource
 
     public init(
         name: String = "My AI Provider",
@@ -22,7 +28,8 @@ public struct AIProviderConfig: Codable, Sendable, Equatable {
         embeddingsModel: String = "text-embedding-3-small",
         embeddingsCachePath: String = "",
         semanticSearchEnabled: Bool = false,
-        systemPrompt: String = "Answer the user's question using only the numbered context. Cite sources inline as [1], [2]. If the context is insufficient, say so."
+        systemPrompt: String = "Answer the user's question using only the numbered context. Cite sources inline as [1], [2]. If the context is insufficient, say so.",
+        embeddingsSource: EmbeddingsSource = .apple
     ) {
         self.name = name
         self.baseURL = baseURL
@@ -32,6 +39,28 @@ public struct AIProviderConfig: Codable, Sendable, Equatable {
         self.embeddingsCachePath = embeddingsCachePath
         self.semanticSearchEnabled = semanticSearchEnabled
         self.systemPrompt = systemPrompt
+        self.embeddingsSource = embeddingsSource
+    }
+
+    public init(from decoder: Decoder) throws {
+        // Tolerant: config payloads written before a field existed decode with
+        // defaults instead of failing the whole config.
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? "My AI Provider"
+        baseURL = try c.decodeIfPresent(String.self, forKey: .baseURL) ?? "https://api.openai.com/v1"
+        apiKey = try c.decodeIfPresent(String.self, forKey: .apiKey) ?? ""
+        chatModel = try c.decodeIfPresent(String.self, forKey: .chatModel) ?? ""
+        embeddingsModel = try c.decodeIfPresent(String.self, forKey: .embeddingsModel) ?? "text-embedding-3-small"
+        embeddingsCachePath = try c.decodeIfPresent(String.self, forKey: .embeddingsCachePath) ?? ""
+        semanticSearchEnabled = try c.decodeIfPresent(Bool.self, forKey: .semanticSearchEnabled) ?? false
+        systemPrompt = try c.decodeIfPresent(String.self, forKey: .systemPrompt)
+            ?? "Answer the user's question using only the numbered context. Cite sources inline as [1], [2]. If the context is insufficient, say so."
+        embeddingsSource = try c.decodeIfPresent(EmbeddingsSource.self, forKey: .embeddingsSource) ?? .apple
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, baseURL, apiKey, chatModel, embeddingsModel
+        case embeddingsCachePath, semanticSearchEnabled, systemPrompt, embeddingsSource
     }
 
     /// The chat client expects the API root and appends `/v1/...` itself, so a

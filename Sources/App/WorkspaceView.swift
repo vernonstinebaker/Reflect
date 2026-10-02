@@ -604,6 +604,7 @@ struct ContextSidebarView: View {
                 if note.isDaily {
                     CalendarSectionView()
                 }
+                SimilarNotesSection(note: note)
                 let tags = TagParser.parseAll(from: note.source)
                 if !tags.isEmpty {
                     contextSection(title: "TAGS") {
@@ -865,5 +866,82 @@ struct NotesListPane: View {
         let formatter = DateFormatter()
         formatter.dateFormat = "MMM d"
         return formatter.string(from: date)
+    }
+}
+
+import NaturalLanguage
+import UniformTypeIdentifiers
+
+/// Top-5 semantically related notes for the selection, powered by the
+/// configured embeddings source (Apple on-device by default — works offline
+/// with no key). Results are cached; new notes are embedded lazily.
+struct SimilarNotesSection: View {
+    let note: GraphNote
+    @Environment(AppState.self) private var appState
+    @State private var similar: [SearchResult] = []
+    @State private var loadTask: Task<Void, Never>?
+
+    var body: some View {
+        Group {
+            if !similar.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("SIMILAR NOTES")
+                        .font(.system(size: 10, weight: .semibold))
+                        .tracking(0.04)
+                        .foregroundStyle(Theme.textMuted)
+                    ForEach(similar) { result in
+                        Button {
+                            appState.selectedPath = result.note.path
+                            appState.viewMode = .notes
+                        } label: {
+                            Text(result.note.displayTitle)
+                                .font(.system(size: 12))
+                                .foregroundStyle(Theme.accent)
+                                .lineLimit(1)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .task(id: note.path) {
+            loadTask?.cancel()
+            let current = note
+            loadTask = Task {
+                let config = AIProviderConfigStore().config.sanitized
+                let provider: EmbeddingProvider
+                if config.embeddingsSource == .provider, !config.apiKey.isEmpty {
+                    provider = OpenAIEmbeddingProvider(
+                        model: config.embeddingsModel,
+                        apiKey: config.apiKey,
+                        baseURL: config.baseURL.hasSuffix("/v1")
+                            ? URL(string: String(config.baseURL.dropLast(3)))!
+                            : URL(string: config.baseURL)!
+                    )
+                } else {
+                    provider = AppleNLEmbeddingProvider()
+                }
+                let searcher = SemanticSearch(
+                    indexDirectory: config.embeddingsCacheDirectory(fallback: appState.store.folder),
+                    provider: provider
+                )
+                let candidates = appState.store.notes.filter { !$0.isTemplate && $0.path != current.path }
+                for candidate in candidates where searcher.chunkCount(noteID: candidate.id) == 0 {
+                    if Task.isCancelled { return }
+                    try? await searcher.index(note: candidate)
+                }
+                guard !Task.isCancelled else { return }
+                let results = (try? await searcher.search(
+                    String(current.source.prefix(400)), notes: appState.store.notes
+                )) ?? []
+                await MainActor.run {
+                    similar = results
+                        .filter { $0.note.path != current.path }
+                        .prefix(5)
+                        .map { SearchResult(id: $0.id, note: $0.note, snippet: $0.snippet) }
+                }
+            }
+        }
+        .onDisappear { loadTask?.cancel() }
     }
 }

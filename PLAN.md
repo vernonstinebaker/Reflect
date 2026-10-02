@@ -587,6 +587,32 @@ replacing the in-header Done and the keyboard accessory Done. Verified by source
 unit tests; on-device chrome placement to be eyeballed on the next phone run (XCUITest net for
 iOS chrome is a tracked follow-up — see Phase 37 candidate).
 
+### Phase 37 — On-device Apple embeddings + Similar Notes (exposed)
+**Goal**: Make the AI section mean something without any external account: embeddings default to
+Apple's on-device Natural Language framework (`NLEmbedding` — offline, private, region-locked-free,
+unlike Foundation Models), and the result is exposed as a "Similar Notes" section in the context
+pane (top-5 related notes for the selection, clickable). External provider remains an option for
+higher-quality embeddings; chat stays BYOK (LLMs can't be replaced by NL framework).
+**Tests first**:
+- `AppleNLEmbeddingProviderTests`: dimension > 0; embed is deterministic (same text → identical
+  vector); embeddings source defaults to Apple on-device; decoding a legacy config payload without
+  the source field yields the Apple default.
+**Deliverables**: `AppleNLEmbeddingProvider` (NLEmbedding word vectors, averaged per text, hash
+fallback when the NL model is unavailable); `AIProviderConfig.embeddingsSource` (.apple default /
+.provider) with tolerant decoding of old payloads; Settings picker (Apple on-device / External
+provider); context pane "SIMILAR NOTES" section driven by SemanticSearch over the configured
+provider + cache. Future adjacent: read-aloud via AVSpeechSynthesizer (Apple TTS) — tracked, not
+built.
+**Reference anchors**: Apple Natural Language framework (`NLEmbedding`); reference app keeps
+embeddings provider-swappable (`embeddings-sync`, local search docs).
+**Status**: ✅ Done. `AppleNLEmbeddingProvider` (NL word vectors averaged per text, 300-dim on
+this Mac, hash fallback when the NL model is unavailable) — verified headless against the real
+graph: 6/6 notes embedded, Babbage query returns Babbage → Ada → Analytical Engine → dailies in
+order. `embeddingsSource` (.apple default, tolerant decode of legacy Keychain payloads) with a
+Settings Source picker; context pane exposes **SIMILAR NOTES** (top-5, clickable) powered by the
+configured source with the embeddings cache persisted to the configured location. TTS/read-aloud
+via AVSpeechSynthesizer noted as a future adjacent phase (not built).
+
 ---
 
 ## Progress Tracker
@@ -620,7 +646,8 @@ iOS chrome is a tracked follow-up — see Phase 37 candidate).
 | 33 — Navigation history | ✅ | 266 | (prior) |
 | 34 — Idiomatic navigation + Graph on iOS | ✅ | 265 | (prior) |
 | 35 — Mobile tab registry tripwire | ✅ | 267 | (prior) |
-| 36 — Editing chrome + inline tasks | ✅ | 269 total | (this commit) |
+| 36 — Editing chrome + inline tasks | ✅ | 269 | (prior) |
+| 37 — Apple embeddings + Similar Notes | ✅ | 274 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

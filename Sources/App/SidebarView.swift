@@ -32,15 +32,10 @@ struct SidebarView: View {
                     appState.showSettings = true
                 }
             } label: {
-                HStack(spacing: 4) {
-                    Text(appState.store.folder.lastPathComponent)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .semibold))
-                        .foregroundStyle(Theme.textMuted)
-                }
+                Text(appState.store.folder.lastPathComponent)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
             }
             .menuStyle(.borderlessButton)
             .frame(maxWidth: .infinity, alignment: .leading)
