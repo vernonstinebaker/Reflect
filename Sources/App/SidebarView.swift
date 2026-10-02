@@ -206,13 +206,6 @@ struct SidebarView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(note.displayTitle)
         .accessibilityIdentifier(note.displayTitle)
-        .contextMenu {
-            Button(role: .destructive) {
-                appState.deleteNote(path: note.path)
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
-        }
     }
 
     private func tagPill(_ tag: String) -> some View {

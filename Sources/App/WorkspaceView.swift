@@ -918,9 +918,16 @@ struct SimilarNotesSection: View {
         }
         .task(id: note.path) {
             loadTask?.cancel()
+            // Snapshot inputs on the main actor...
             let current = note
-            loadTask = Task {
-                let config = AIProviderConfigStore().config.sanitized
+            let candidates = appState.store.notes.filter { !$0.isTemplate && $0.path != current.path }
+            let folder = appState.store.folder
+            let config = AIProviderConfigStore().config.sanitized
+
+            // ...then do all embedding work OFF the main actor — NLEmbedding
+            // initialization can block for a long time on first use, which
+            // previously froze the whole app right after opening a note.
+            loadTask = Task.detached(priority: .utility) {
                 let provider: EmbeddingProvider
                 if config.embeddingsSource == .provider, !config.apiKey.isEmpty {
                     provider = OpenAIEmbeddingProvider(
@@ -934,23 +941,22 @@ struct SimilarNotesSection: View {
                     provider = AppleNLEmbeddingProvider()
                 }
                 let searcher = SemanticSearch(
-                    indexDirectory: config.embeddingsCacheDirectory(fallback: appState.store.folder),
+                    indexDirectory: config.embeddingsCacheDirectory(fallback: folder),
                     provider: provider
                 )
-                let candidates = appState.store.notes.filter { !$0.isTemplate && $0.path != current.path }
                 for candidate in candidates where searcher.chunkCount(noteID: candidate.id) == 0 {
-                    if Task.isCancelled { return }
                     try? await searcher.index(note: candidate)
+                    if Task.isCancelled { return }
                 }
-                guard !Task.isCancelled else { return }
                 let results = (try? await searcher.search(
-                    String(current.source.prefix(400)), notes: appState.store.notes
+                    String(current.source.prefix(400)), notes: candidates
                 )) ?? []
-                await MainActor.run {
-                    similar = results
-                        .filter { $0.note.path != current.path }
-                        .prefix(5)
-                        .map { SearchResult(id: $0.id, note: $0.note, snippet: $0.snippet) }
+                let top = results
+                    .prefix(5)
+                    .map { SearchResult(id: $0.id, note: $0.note, snippet: $0.snippet) }
+                await MainActor.run { [weak appState] in
+                    _ = appState
+                    similar = top
                 }
             }
         }

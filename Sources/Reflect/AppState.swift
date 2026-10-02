@@ -69,6 +69,7 @@ public final class AppState {
         self.searchIndex = searchIndex
         self.selectedDate = Calendar.current.startOfDay(for: Date())
         reindex()
+        resetAndSeedUITestFixture()
     }
 
     public convenience init() {
@@ -314,8 +315,25 @@ public final class AppState {
     // MARK: - Daily notes
 
     public func openToday() {
+        resetAndSeedUITestFixture()
         openDaily(date: Calendar.current.startOfDay(for: Date()))
         viewMode = .daily
+    }
+
+    /// UITest fixture: a fresh, deterministic linked graph on every UITest
+    /// launch — background runs must never depend on leftover state.
+    private func resetAndSeedUITestFixture() {
+        guard ProcessInfo.processInfo.arguments.contains(GraphLocation.uiTestArgument) else { return }
+        for note in store.notes {
+            try? FileManager.default.removeItem(at: store.folder.appendingPathComponent(note.path))
+        }
+        try? store.reload()
+        _ = try? store.createNote(title: "Babbage",
+            body: "Designed the [[Analytical Engine]]. Wrote to [[Ada Lovelace]].\n\n#history")
+        _ = try? store.createNote(title: "Ada Lovelace",
+            body: "Programmed the [[Analytical Engine]]. See [[Babbage]].\n\n#history")
+        _ = try? store.createNote(title: "Analytical Engine",
+            body: "The machine by [[Babbage]] and programmed by [[Ada Lovelace]].\n\n#computing")
     }
 
     public func openDaily(date: Date) {
