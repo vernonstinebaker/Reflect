@@ -85,12 +85,21 @@ final class ReflectUITests: XCTestCase {
 
         openNoteViaDeepLink(app, title: "Babbage")
         XCTAssertTrue(app.staticTexts["Babbage"].firstMatch.waitForExistence(timeout: 10))
-        app.typeKey("e", modifierFlags: .command) // preview
+        let eyeBtn = app.buttons["eye"].firstMatch
+        if !eyeBtn.exists {
+            let dump = app.debugDescription
+            let path = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("reflect-editor-a11y.txt")
+            try? dump.write(to: path, atomically: true, encoding: .utf8)
+            XCTFail("no eye button — dumped to \(path.path)")
+            return
+        }
+        eyeBtn.tap() // preview
 
         // macOS XCUITest does not expose links embedded in Text as separate
         // elements — click the link by position inside the rendered paragraph
         // ("Designed the Analytical Engine. ..." — the link is early in the line).
-        let para = app.staticTexts.matching(NSPredicate(
+        let para = app.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS 'Designed the'"
         )).firstMatch
         XCTAssertTrue(para.waitForExistence(timeout: 10), "preview paragraph should render")
@@ -103,3 +112,20 @@ final class ReflectUITests: XCTestCase {
                       "link click should navigate to the target note")
     }
 }
+    @MainActor
+    func testDebugHierarchy() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-temp-graph"]
+        app.launch()
+
+        openNoteViaDeepLink(app, title: "Babbage")
+        _ = app.staticTexts["Babbage"].firstMatch.waitForExistence(timeout: 10)
+        app.typeKey("e", modifierFlags: .command) // preview
+        sleep(3)
+
+        let hierarchy = app.debugDescription
+        try? hierarchy.write(to: graphFolder.appendingPathComponent("preview-a11y.txt"),
+                             atomically: true, encoding: .utf8)
+    }
+
+
