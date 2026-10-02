@@ -21,7 +21,7 @@ public enum ReflectCLI {
     }
 
     @MainActor
-    public static func run(_ arguments: [String], graphOverride: URL? = nil) throws -> String {
+    public static func run(_ arguments: [String], graphOverride: URL? = nil) async throws -> String {
         guard let command = arguments.first else {
             return help()
         }
@@ -78,6 +78,18 @@ public enum ReflectCLI {
                 .sorted { $0.title < $1.title }
                 .map { "\($0.path)\t\($0.title)" }
                 .joined(separator: "\n")
+        case "models":
+            // Debug helper: verify a provider's model list from the terminal.
+            // usage: reflect models <url> <key>
+            guard rest.count >= 2 else {
+                throw CLIError.missingArgument("models requires <url> <apiKey>")
+            }
+            var raw = rest[0]
+            while raw.hasSuffix("/") { raw.removeLast() }
+            if raw.lowercased().hasSuffix("/v1") { raw = String(raw.dropLast(3)) }
+            let base = URL(string: raw.isEmpty ? "https://api.openai.com" : raw)!
+            let ids = try await AIModelList.fetchModelIDs(baseURL: base, apiKey: rest[1])
+            return ids.isEmpty ? "(provider listed no models)" : ids.joined(separator: "\n")
         case "help", "--help", "-h":
             return help()
         default:

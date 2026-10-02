@@ -52,6 +52,16 @@ public struct AIProviderConfig: Codable, Sendable, Equatable {
             ? fallback
             : URL(fileURLWithPath: embeddingsCachePath, isDirectory: true)
     }
+
+    /// Pastes from terminals/clipboards often carry stray whitespace that
+    /// servers reject with 401; every consumer reads through this.
+    public var sanitized: AIProviderConfig {
+        var copy = self
+        copy.baseURL = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.chatModel = chatModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        return copy
+    }
 }
 
 public final class AIProviderConfigStore: @unchecked Sendable {

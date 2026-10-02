@@ -38,7 +38,7 @@ final class ChatState {
         history.append(role: .user, text: question, to: sessionID)
         messages = history.session(id: sessionID)?.messages ?? []
 
-        let config = configStore.config
+        let config = configStore.config.sanitized
         guard !config.apiKey.isEmpty, !config.baseURL.isEmpty else {
             statusText = "Configure your AI provider (URL and API key) in Settings first."
             busy = false

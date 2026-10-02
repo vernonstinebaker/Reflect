@@ -24,6 +24,16 @@ struct AIProviderConfigTests {
         #expect(reopened.config == config)
     }
 
+    @Test("sanitized trims whitespace from pasted URL and key")
+    func sanitized() {
+        var config = AIProviderConfig()
+        config.baseURL = "  https://api.example.com/v1\n"
+        config.apiKey = " sk-123 "
+        let clean = config.sanitized
+        #expect(clean.baseURL == "https://api.example.com/v1")
+        #expect(clean.apiKey == "sk-123")
+    }
+
     @Test("chat endpoint base strips a trailing /v1 so it is appended exactly once")
     func endpointNormalization() {
         var config = AIProviderConfig()

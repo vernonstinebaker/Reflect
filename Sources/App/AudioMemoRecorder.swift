@@ -62,7 +62,7 @@ final class AudioMemoController {
         self.recorder = nil
         phase = .transcribing
 
-        let config = configStore.config
+        let config = configStore.config.sanitized
         guard !config.apiKey.isEmpty else {
             statusText = "Add your provider API key in Settings to transcribe audio memos."
             phase = .idle
