@@ -1,26 +1,172 @@
 import Foundation
 
-// MARK: - Catalog
+// MARK: - Single-provider configuration (OpenAI-compatible)
 
-public struct AIModelOption: Sendable, Equatable, Identifiable {
-    public let id: String
-    public let label: String
-    public let contextWindow: Int
+public struct AIProviderConfig: Codable, Sendable, Equatable {
+    public var name: String
+    public var baseURL: String
+    public var apiKey: String
+    public var chatModel: String
+    public var embeddingsModel: String
+    /// Directory holding the embeddings cache (`embeddings.json`). Empty means
+    /// the graph folder.
+    public var embeddingsCachePath: String
+    public var semanticSearchEnabled: Bool
+    public var systemPrompt: String
 
-    public init(id: String, label: String, contextWindow: Int) {
-        self.id = id
-        self.label = label
-        self.contextWindow = contextWindow
+    public init(
+        name: String = "My AI Provider",
+        baseURL: String = "https://api.openai.com/v1",
+        apiKey: String = "",
+        chatModel: String = "",
+        embeddingsModel: String = "text-embedding-3-small",
+        embeddingsCachePath: String = "",
+        semanticSearchEnabled: Bool = false,
+        systemPrompt: String = "Answer the user's question using only the numbered context. Cite sources inline as [1], [2]. If the context is insufficient, say so."
+    ) {
+        self.name = name
+        self.baseURL = baseURL
+        self.apiKey = apiKey
+        self.chatModel = chatModel
+        self.embeddingsModel = embeddingsModel
+        self.embeddingsCachePath = embeddingsCachePath
+        self.semanticSearchEnabled = semanticSearchEnabled
+        self.systemPrompt = systemPrompt
+    }
+
+    /// The chat client expects the API root and appends `/v1/...` itself, so a
+    /// user-entered URL that already ends in `/v1` is trimmed exactly once.
+    public var chatEndpointBase: URL {
+        var trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        while trimmed.hasSuffix("/") { trimmed.removeLast() }
+        if trimmed.lowercased().hasSuffix("/v1") {
+            trimmed = String(trimmed.dropLast(3))
+        }
+        return URL(string: trimmed.isEmpty ? "https://api.openai.com" : trimmed)
+            ?? URL(string: "https://api.openai.com")!
+    }
+
+    /// Directory the embeddings cache lives in, defaulting to the graph folder.
+    public func embeddingsCacheDirectory(fallback: URL) -> URL {
+        embeddingsCachePath.isEmpty
+            ? fallback
+            : URL(fileURLWithPath: embeddingsCachePath, isDirectory: true)
     }
 }
 
-public struct AICatalog: Sendable, Equatable, Identifiable {
-    public let id: String
-    public let label: String
-    public let models: [AIModelOption]
-    public var defaultModel: AIModelOption { models[0] }
+public final class AIProviderConfigStore: @unchecked Sendable {
+    public enum Backing {
+        case keychain
+        case inMemory
+    }
+
+    private static let keychainService = "Reflect.Settings"
+    private static let keychainAccount = "ai-provider-config"
+
+    private let backing: Backing
+    private let lock = NSLock()
+    private static let inMemoryBox = InMemoryBox()
+
+    private final class InMemoryBox: @unchecked Sendable {
+        private let boxLock = NSLock()
+        private var value: AIProviderConfig?
+        func get() -> AIProviderConfig? { boxLock.lock(); defer { boxLock.unlock() }; return value }
+        func set(_ newValue: AIProviderConfig?) { boxLock.lock(); value = newValue; boxLock.unlock() }
+    }
+
+    public init(backing: Backing = .keychain) {
+        self.backing = backing
+    }
+
+    public var config: AIProviderConfig {
+        get { load() }
+        set { save(newValue) }
+    }
+
+    public static func resetInMemory() {
+        inMemoryBox.set(nil)
+    }
+
+    private func load() -> AIProviderConfig {
+        lock.lock()
+        defer { lock.unlock() }
+        switch backing {
+        case .inMemory:
+            return Self.inMemoryBox.get() ?? AIProviderConfig()
+        case .keychain:
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: Self.keychainService,
+                kSecAttrAccount as String: Self.keychainAccount,
+                kSecReturnData as String: true,
+                kSecMatchLimit as String: kSecMatchLimitOne
+            ]
+            var result: AnyObject?
+            let status = SecItemCopyMatching(query as CFDictionary, &result)
+            guard status == errSecSuccess, let data = result as? Data else {
+                return AIProviderConfig()
+            }
+            return (try? JSONDecoder().decode(AIProviderConfig.self, from: data)) ?? AIProviderConfig()
+        }
+    }
+
+    public func save(_ config: AIProviderConfig) {
+        guard let data = try? JSONEncoder().encode(config) else { return }
+        switch backing {
+        case .inMemory:
+            Self.inMemoryBox.set(config)
+        case .keychain:
+            let query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: Self.keychainService,
+                kSecAttrAccount as String: Self.keychainAccount
+            ]
+            let attributes: [String: Any] = [kSecValueData as String: data]
+            let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+            if status == errSecItemNotFound {
+                var addQuery = query
+                addQuery[kSecValueData as String] = data
+                SecItemAdd(addQuery as CFDictionary, nil)
+            }
+        }
+    }
 }
 
+/// Lists model IDs from an OpenAI-compatible provider (`GET /models`).
+public enum AIModelList {
+    public static func fetchModelIDs(
+        baseURL: URL,
+        apiKey: String,
+        session: URLSession? = nil
+    ) async throws -> [String] {
+        let endpoint = baseURL.appendingPathComponent("models")
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "GET"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+
+        let clientSession = session ?? URLSession(configuration: .ephemeral)
+        let (data, response) = try await clientSession.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw AIError.badResponse }
+        switch http.statusCode {
+        case 200: break
+        case 401: throw AIError.unauthorized
+        case 429: throw AIError.rateLimited
+        default: throw AIError.httpStatus(http.statusCode)
+        }
+        guard let payload = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let dataArray = payload["data"] as? [[String: Any]] else {
+            throw AIError.badResponse
+        }
+        return dataArray.compactMap { $0["id"] as? String }
+    }
+}
+
+// MARK: - Chat client
+// MARK: - Chat client
+
+/// Wire protocols the chat client can speak. The Settings UI configures one
+/// OpenAI-compatible endpoint, but the client retains the other dialects
+/// (used by tests and available to the CLI).
 public enum AIProviderID: String, Sendable, CaseIterable {
     case openai
     case anthropic
@@ -28,49 +174,6 @@ public enum AIProviderID: String, Sendable, CaseIterable {
     case openrouter
     case openaiCompatible = "openai-compatible"
 }
-
-public enum AIProviderCatalog {
-    public static let openai = AICatalog(id: "openai", label: "OpenAI", models: [
-        AIModelOption(id: "gpt-6-astra", label: "GPT-6 Astra", contextWindow: 1_000_000),
-        AIModelOption(id: "gpt-6.1-sol", label: "GPT-6.1 Sol", contextWindow: 1_000_000),
-        AIModelOption(id: "gpt-6-luna", label: "GPT-6 Luna", contextWindow: 1_000_000),
-        AIModelOption(id: "gpt-5.6-sol", label: "GPT-5.6 Sol", contextWindow: 1_000_000),
-        AIModelOption(id: "gpt-5.4", label: "GPT-5.4", contextWindow: 1_000_000),
-        AIModelOption(id: "gpt-5.4-mini", label: "GPT-5.4 mini", contextWindow: 400_000),
-    ])
-
-    public static let anthropic = AICatalog(id: "anthropic", label: "Anthropic", models: [
-        AIModelOption(id: "claude-fable-5-1", label: "Claude Fable 5.1", contextWindow: 1_000_000),
-        AIModelOption(id: "claude-opus-5-5", label: "Claude Opus 5.5", contextWindow: 1_000_000),
-        AIModelOption(id: "claude-fable-5", label: "Claude Fable 5", contextWindow: 1_000_000),
-        AIModelOption(id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", contextWindow: 1_000_000),
-        AIModelOption(id: "claude-haiku-4-5", label: "Claude Haiku 4.5", contextWindow: 200_000),
-    ])
-
-    public static let google = AICatalog(id: "google", label: "Google", models: [
-        AIModelOption(id: "gemini-pro-latest", label: "Gemini Pro Latest", contextWindow: 1_000_000),
-        AIModelOption(id: "gemini-flash-latest", label: "Gemini Flash Latest", contextWindow: 1_000_000),
-        AIModelOption(id: "gemini-2.5-pro", label: "Gemini 2.5 Pro", contextWindow: 1_000_000),
-    ])
-
-    public static let openrouter = AICatalog(id: "openrouter", label: "OpenRouter", models: [
-        AIModelOption(id: "openai/gpt-5.6-sol", label: "GPT-5.6 Sol", contextWindow: 1_000_000),
-        AIModelOption(id: "anthropic/claude-sonnet-5-5", label: "Claude Sonnet 5.5", contextWindow: 1_000_000),
-        AIModelOption(id: "google/gemini-pro-latest", label: "Gemini Pro Latest", contextWindow: 1_000_000),
-    ])
-
-    public static let openaiCompatible = AICatalog(id: "openai-compatible", label: "OpenAI-compatible", models: [
-        AIModelOption(id: "custom", label: "Custom model", contextWindow: 128_000),
-    ])
-
-    public static let all: [AICatalog] = [openai, anthropic, google, openrouter, openaiCompatible]
-
-    public static func catalog(for id: String) -> AICatalog? {
-        all.first { $0.id == id }
-    }
-}
-
-// MARK: - Chat client
 
 public enum AIError: Error, Equatable {
     case unauthorized

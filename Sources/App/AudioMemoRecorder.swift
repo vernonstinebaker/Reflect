@@ -15,7 +15,7 @@ final class AudioMemoController {
 
     private var recorder: AVAudioRecorder?
     private var memoURL: URL?
-    private let settingsStore = AIProviderSettingsStore()
+    private let configStore = AIProviderConfigStore()
     private let transcriptionStore = TranscriptionSettingsStore()
 
     func toggle(appState: AppState) {
@@ -62,17 +62,17 @@ final class AudioMemoController {
         self.recorder = nil
         phase = .transcribing
 
-        let apiKey = settingsStore.settings.key(for: "openai")
-        guard let apiKey else {
-            statusText = "Add an OpenAI key in Settings to transcribe audio memos."
+        let config = configStore.config
+        guard !config.apiKey.isEmpty else {
+            statusText = "Add your provider API key in Settings to transcribe audio memos."
             phase = .idle
             return
         }
         let transcriptionSettings = transcriptionStore.settings
         let client = TranscriptionClient(
-            apiKey: apiKey,
+            apiKey: config.apiKey,
             model: transcriptionSettings.model,
-            baseURL: URL(string: "https://api.openai.com")!,
+            baseURL: config.chatEndpointBase,
             language: transcriptionSettings.language,
             prompt: nil
         )

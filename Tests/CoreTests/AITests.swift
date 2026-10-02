@@ -2,31 +2,6 @@ import Testing
 import Foundation
 @testable import Reflect
 
-@Suite("AIProviderCatalog")
-struct AIProviderCatalogTests {
-    @Test("all reference providers have curated model lists")
-    func catalogs() {
-        for id in ["openai", "anthropic", "google", "openrouter", "openai-compatible"] {
-            let catalog = AIProviderCatalog.catalog(for: id)
-            #expect(catalog != nil, "missing catalog for \(id)")
-            #expect(catalog?.models.isEmpty == false)
-        }
-    }
-
-    @Test("default model is the first curated model")
-    func defaultModel() {
-        for catalog in AIProviderCatalog.all {
-            #expect(catalog.defaultModel.id == catalog.models.first?.id)
-        }
-    }
-
-    @Test("openai-compatible allows arbitrary models")
-    func openAICompatible() {
-        let catalog = AIProviderCatalog.catalog(for: "openai-compatible")
-        #expect(catalog != nil)
-    }
-}
-
 @Suite("AIChatClient", .serialized)
 struct AIChatClientTests {
     private func makeClient(provider: AIProviderID, path: String) -> AIChatClient {
