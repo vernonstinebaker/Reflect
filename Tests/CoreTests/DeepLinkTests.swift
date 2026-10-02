@@ -97,3 +97,20 @@ struct AppStateDeepLinkTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("WikiLinkURL")
+struct WikiLinkURLTests {
+    @Test("wiki links build percent-encoded reflect URLs")
+    func buildsURL() throws {
+        let url = try #require(DeepLinkRouter.wikiLinkURL(target: "Ada Lovelace"))
+        #expect(url.absoluteString.contains("reflect://note"))
+        #expect(DeepLinkRouter.parse(url) == .openNote(title: "Ada Lovelace"))
+    }
+
+    @Test("special characters survive the roundtrip")
+    func specialChars() throws {
+        let target = "C++ / Q3 (2026)"
+        let url = try #require(DeepLinkRouter.wikiLinkURL(target: target))
+        #expect(DeepLinkRouter.parse(url) == .openNote(title: target))
+    }
+}
