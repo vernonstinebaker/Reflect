@@ -18,6 +18,7 @@ public enum ThemeColorKey: CaseIterable {
     case accentSoft
     case accentSoftText
     case codeBackground
+    case graphEdge
 }
 
 public struct RGBA: Equatable {
@@ -71,6 +72,10 @@ public enum Theme {
             return dark ? RGBA(hex: 0xA5B4FC) : RGBA(hex: 0x4338CA)
         case .codeBackground:
             return dark ? RGBA(hex: 0x1F2937) : RGBA(hex: 0xF3F4F6)
+        case .graphEdge:
+            // The reference draws graph lines in raw coolgray-300 (#d1d5db);
+            // that vanishes on the dark canvas, so dark mode uses coolgray-600.
+            return dark ? RGBA(hex: 0x4B5563) : RGBA(hex: 0xD1D5DB)
         }
     }
 
@@ -90,7 +95,7 @@ public enum Theme {
     public static let indigo500 = RGBA(hex: 0x6366F1).color
     public static let indigo600 = RGBA(hex: 0x4F46E5).color
     public static let coolgray100 = dynamic(.codeBackground)
-    public static let coolgray300 = dynamic(.border)
+    public static let coolgray300 = dynamic(.graphEdge)
     public static let coolgray800 = dynamic(.text)
 
     public static let radius: CGFloat = 8

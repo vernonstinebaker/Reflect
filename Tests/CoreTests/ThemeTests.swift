@@ -16,6 +16,7 @@ struct ThemeTokenTests {
         #expect(Theme.rgba(.accentSoft, appearance: .light) == RGBA(hex: 0xE0E7FF))
         #expect(Theme.rgba(.accentSoftText, appearance: .light) == RGBA(hex: 0x4338CA))
         #expect(Theme.rgba(.codeBackground, appearance: .light) == RGBA(hex: 0xF3F4F6))
+        #expect(Theme.rgba(.graphEdge, appearance: .light) == RGBA(hex: 0xD1D5DB))
     }
 
     @Test("dark appearance matches the deep-navy canvas")
@@ -30,6 +31,7 @@ struct ThemeTokenTests {
         #expect(Theme.rgba(.accentSoft, appearance: .dark) == RGBA(hex: 0x312E81))
         #expect(Theme.rgba(.accentSoftText, appearance: .dark) == RGBA(hex: 0xA5B4FC))
         #expect(Theme.rgba(.codeBackground, appearance: .dark) == RGBA(hex: 0x1F2937))
+        #expect(Theme.rgba(.graphEdge, appearance: .dark) == RGBA(hex: 0x4B5563))
     }
 
     @Test("every semantic key resolves in both appearances")
