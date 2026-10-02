@@ -103,6 +103,13 @@
                 "ReflectMobile/resources",
                 "ReflectApp/resources"
               ]
+            },
+            {
+              "path": "NoteCalendarView.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
             }
           ]
         },

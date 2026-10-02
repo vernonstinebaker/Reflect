@@ -76,6 +76,26 @@ struct SidebarView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.textMuted)
                     .tracking(0.04)
+                if let day = appState.selectedDayFilter {
+                    Button {
+                        appState.selectedDayFilter = nil
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 8))
+                            Text(day)
+                                .font(.system(size: 9, weight: .medium))
+                            Image(systemName: "xmark")
+                                .font(.system(size: 7, weight: .semibold))
+                        }
+                        .foregroundStyle(Theme.accentSoftText)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Theme.accentSoft))
+                    }
+                    .buttonStyle(.plain)
+                    .help("Clear the day filter")
+                }
                 Spacer()
                 Button {
                     appState.createNote()

@@ -34,18 +34,21 @@ public enum GraphBuilder: Sendable {
     public static func build(store: GraphStore) -> Graph {
         let notes = store.notes.filter { !$0.isTemplate }
         var graph = Graph()
-        var titleToID: [String: String] = [:]
+        var keyToID: [String: String] = [:]
 
         for note in notes {
-            let node = GraphNode(id: note.id, title: note.title)
-            graph.nodes.append(node)
-            titleToID[note.title] = note.id
+            graph.nodes.append(GraphNode(id: note.id, title: note.title))
+            // Resolution matches the app: foldKey over titles, frontmatter
+            // aliases, and `//` subject aliases — exact-title matching would
+            // drop edges for alias-titled notes.
+            for key in [note.title] + note.aliases + NoteSource.subjectAliases(note.title) {
+                keyToID[NoteSource.foldKey(key)] = note.id
+            }
         }
 
         for note in notes {
-            let links = WikiLink.parseAll(from: note.source)
-            for link in links {
-                if let targetID = titleToID[link.target] {
+            for link in WikiLink.parseAll(from: note.source) {
+                if let targetID = keyToID[NoteSource.foldKey(link.target)] {
                     let edge = GraphEdge(from: note.id, to: targetID)
                     if !graph.edges.contains(edge) {
                         graph.edges.append(edge)

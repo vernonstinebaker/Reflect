@@ -556,6 +556,10 @@ struct ContextSidebarView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 12)
 
+            NoteCalendarView()
+                .padding(.horizontal, 12)
+                .padding(.bottom, 14)
+
             if let note = appState.selectedNote {
                 contextForNote(note)
             } else {

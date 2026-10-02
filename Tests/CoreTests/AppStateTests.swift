@@ -190,3 +190,31 @@ struct AppStateLinkTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("AppState DayFilter")
+@MainActor
+struct AppStateDayFilterTests {
+    @Test("day filter shows the daily note and notes referencing that date")
+    func dayFilter() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-dayfilter-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        var day = DateComponents()
+        day.year = 2026; day.month = 10; day.day = 1
+        let date = Calendar.current.date(from: day)!
+        _ = try store.ensureDaily(date: date)
+        try store.createNote(title: "Standup Prep", body: "tasks for [[2026-10-01]]")
+        try store.createNote(title: "Unrelated", body: "nothing here")
+
+        state.selectedDayFilter = "2026-10-01"
+        let paths = Set(state.filteredNotes.map(\.path))
+        #expect(paths == ["daily/2026-10-01.md", "notes/standup-prep.md"])
+
+        state.selectedDayFilter = nil
+        #expect(state.filteredNotes.count == 3)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}
