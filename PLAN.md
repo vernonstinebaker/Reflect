@@ -514,6 +514,25 @@ checks status first and says "Nothing to commit — repository is clean." instea
 git error, and the status line shows `branch · last-hash "subject" · clean/uncommitted` so every
 click has visible effect.
 
+### Phase 33 — Navigation history (back to Graph)
+**Goal**: Opening a note from the Graph view must be reversible: a back control ("‹ Graph") in the
+editor header returns to the graph, with full browser-style history (⌘[ back, ⌘] forward) across
+all surfaces — graph→note, note clicks, daily open, palette jumps, note creation.
+**Tests first**:
+- `NavigationHistoryTests`: graph → open note → goBack returns to `.graph` with prior selection;
+  forward re-opens the note; a new navigation truncates the forward stack; same-location navigations
+  are no-ops; programmatic selection changes (watcher-driven) don't pollute history.
+**Deliverables**: `AppState` history stack (`navigate/goBack/goForward/canGoBack/canGoForward`,
+suppression flag for programmatic updates), back/forward buttons in the editor header (labelled
+"‹ Graph" when arriving from the graph), ⌘[/⌘] menu shortcuts.
+**Reference anchors**: reference `routing/router.tsx` + V1 overview "Cmd[/Cmd] behave like browser
+back/forward".
+**Status**: ✅ Done. History stack over (mode, path) with truncation, same-location dedupe, and a
+suppression flag so programmatic selection changes never pollute it; editor header shows a
+labelled back chip ("‹ Graph" when arriving from the graph) plus a forward chevron, wired to
+⌘[/⌘] and mirrored as File-menu commands; sidebar note rows and graph nodes navigate through the
+stack. 266 tests.
+
 ---
 
 ## Progress Tracker
@@ -543,7 +562,8 @@ click has visible effect.
 | 29 — Parity audit + release | ✅ | 259 | (prior) |
 | 30 — Calendar grid + day filter | ✅ | 257 | (prior) |
 | 31 — Single-provider AI config | ✅ | 260 | (this commit) |
-| 32 — Git sync verification | ✅ | 260 total | (this commit) |
+| 32 — Git sync verification | ✅ | 260 | (prior) |
+| 33 — Navigation history | ✅ | 266 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 
