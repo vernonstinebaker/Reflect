@@ -554,6 +554,21 @@ note: this phase churned (three broken intermediates) because scripted span-repl
 anchors — final change was made from a git-restored baseline with per-anchor verification; deploy
 now hard-kills the app and verifies the shipped dylib before relaunch.
 
+### Phase 35 — Mobile tab registry tripwire (Graph regression)
+**Goal**: Prevent a repeat of the Graph tab vanishing from iOS during the Phase 34 git restore
+(MobileApp.swift reverted to its pre-Graph state; build + library tests could not see the tab bar,
+so it deployed silently).
+**Tests first**:
+- `MobileTabsTests`: the tab registry is exactly `daily/notes/tasks/graph/settings` in order, and
+  the Graph entry carries its title + SF Symbol.
+**Deliverables**: `MobileTabs`/`MobileTabSpec` in the library — the mobile shell now *iterates*
+this registry to build the tab bar, so removing a tab from the UI forces removing it from the
+registry, which fails the test. Graph tab + `GraphTabView` (canvas → push editor, system back)
+restored; GraphCanvasView regained its `onOpen` hook. Verified visually on the simulator
+(screenshot shows Daily/Notes/Tasks/Graph/Settings).
+**Reference anchors**: reference mobile tab bar (`mobile-tab-bar.tsx`).
+**Status**: ✅ Done (this commit).
+
 ---
 
 ## Progress Tracker
@@ -585,7 +600,8 @@ now hard-kills the app and verifies the shipped dylib before relaunch.
 | 31 — Single-provider AI config | ✅ | 260 | (this commit) |
 | 32 — Git sync verification | ✅ | 260 | (prior) |
 | 33 — Navigation history | ✅ | 266 | (prior) |
-| 34 — Idiomatic navigation + Graph on iOS | ✅ | 265 total | (this commit) |
+| 34 — Idiomatic navigation + Graph on iOS | ✅ | 265 | (prior) |
+| 35 — Mobile tab registry tripwire | ✅ | 267 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

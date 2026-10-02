@@ -14,49 +14,20 @@ struct ReflectMobileApp: App {
     }
 }
 
-enum MobileTab: Hashable {
-    case daily
-    case notes
-    case tasks
-    case settings
-}
-
 struct MobileRootView: View {
     @Environment(AppState.self) private var appState
-    @State private var tab: MobileTab = .daily
+    @State private var selectedTab: String = "daily"
     @State private var selectedNotePath: String?
 
     var body: some View {
-        TabView(selection: $tab) {
-            NavigationStack {
-                DailyView()
-                    .navigationTitle("Today")
-                    .navigationBarTitleDisplayMode(.inline)
+        TabView(selection: $selectedTab) {
+            ForEach(MobileTabs.all) { tab in
+                NavigationStack {
+                    tabContent(tab.id)
+                }
+                .tabItem { Label(tab.title, systemImage: tab.systemImage) }
+                .tag(tab.id)
             }
-            .tabItem { Label("Daily", systemImage: "sun.max") }
-            .tag(MobileTab.daily)
-
-            NavigationStack {
-                MobileNotesView(selectedPath: $selectedNotePath)
-            }
-            .tabItem { Label("Notes", systemImage: "doc.text") }
-            .tag(MobileTab.notes)
-
-            NavigationStack {
-                TasksView()
-                    .navigationTitle("Tasks")
-                    .navigationBarTitleDisplayMode(.inline)
-            }
-            .tabItem { Label("Tasks", systemImage: "checklist") }
-            .tag(MobileTab.tasks)
-
-            NavigationStack {
-                MobileSettingsView()
-                    .navigationTitle("Settings")
-                    .navigationBarTitleDisplayMode(.inline)
-            }
-            .tabItem { Label("Settings", systemImage: "gearshape") }
-            .tag(MobileTab.settings)
         }
         // The tab bar stays put while the keyboard is up; text content slides
         // under it instead of the whole shell (tab bar included) being pushed
@@ -64,6 +35,49 @@ struct MobileRootView: View {
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .onAppear {
             appState.openToday()
+        }
+    }
+
+    @ViewBuilder
+    private func tabContent(_ id: String) -> some View {
+        switch id {
+        case "daily":
+            DailyView()
+                .navigationTitle("Today")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarDoneBar()
+        case "notes":
+            MobileNotesView(selectedPath: $selectedNotePath)
+        case "tasks":
+            TasksView()
+                .navigationTitle("Tasks")
+                .navigationBarTitleDisplayMode(.inline)
+        case "graph":
+            GraphTabView()
+        case "settings":
+            MobileSettingsView()
+                .navigationTitle("Settings")
+                .navigationBarTitleDisplayMode(.inline)
+        default:
+            EmptyView()
+        }
+    }
+}
+
+extension View {
+    /// A "Done" accessory above the keyboard — the only reliable way to resign
+    /// the first responder from a TextEditor on iOS.
+    func toolbarDoneBar() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil, from: nil, for: nil
+                    )
+                }
+            }
         }
     }
 }
@@ -134,6 +148,23 @@ struct MobileNotesView: View {
                     Image(systemName: "plus")
                 }
             }
+        }
+    }
+}
+
+struct GraphTabView: View {
+    @Environment(AppState.self) private var appState
+    @State private var pushedNotePath: String?
+
+    var body: some View {
+        GraphCanvasView(graph: GraphBuilder.build(store: appState.store), onOpen: { id in
+            if let note = appState.store.note(id: id) {
+                pushedNotePath = note.path
+            }
+        })
+        .navigationDestination(item: $pushedNotePath) { path in
+            NoteEditorView()
+                .onAppear { appState.selectedPath = path }
         }
     }
 }
