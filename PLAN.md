@@ -613,6 +613,28 @@ Settings Source picker; context pane exposes **SIMILAR NOTES** (top-5, clickable
 configured source with the embeddings cache persisted to the configured location. TTS/read-aloud
 via AVSpeechSynthesizer noted as a future adjacent phase (not built).
 
+### Phase 38 — Tappable preview links + single find surface
+**Goal**: Inline wiki links and markdown links in the rendered preview become clickable (they
+were styled-but-dead), and the sidebar Filter field goes away — ⌘K is the single find surface.
+**Tests first**:
+- `WikiLinkURLTests`: `DeepLinkRouter.wikiLinkURL(target:)` builds a percent-encoded
+  `reflect://note?title=` URL that round-trips through `parse` to `.openNote(title:)`, including
+  special characters (`C++ / Q3 (2026)`).
+**Deliverables**: preview paragraphs/headings/list items render via `AttributedString` built from
+`InlineSegmenter` runs — wiki links carry `reflect://note` `.link` URLs (app `onOpenURL` routes to
+open-or-create), markdown links carry their real URL, styles preserved; sidebar Filter field
+removed (⌘K palette + iOS Notes-tab filter are the find surfaces).
+**Reference anchors**: reference renders preview links as navigable (editor `open-documents`);
+Apple HIG — system links, no bespoke click plumbing.
+**Status**: ✅ Done. Preview (paragraphs + list items) renders `AttributedString` runs from
+`InlineSegmenter` with `.link` attributes: wiki links carry `reflect://note?title=` URLs routed by
+`DeepLinkRouter` (open-or-create; tapping outside the app works too via the registered scheme),
+markdown links open their real URLs, code/plain/bold/italic styling preserved. Sidebar Filter
+field removed — ⌘K is the single find surface. 276 tests. Note: SwiftUI `Text` composition can't
+carry `.link`, which is why the original preview links were dead — AttributedString was the fix;
+a beta-toolchain assertion on the scoped subscript form required the `AttributeContainer`
+initializer form instead.
+
 ---
 
 ## Progress Tracker
@@ -647,7 +669,8 @@ via AVSpeechSynthesizer noted as a future adjacent phase (not built).
 | 34 — Idiomatic navigation + Graph on iOS | ✅ | 265 | (prior) |
 | 35 — Mobile tab registry tripwire | ✅ | 267 | (prior) |
 | 36 — Editing chrome + inline tasks | ✅ | 269 | (prior) |
-| 37 — Apple embeddings + Similar Notes | ✅ | 274 total | (this commit) |
+| 37 — Apple embeddings + Similar Notes | ✅ | 274 | (prior) |
+| 38 — Tappable links + single find surface | ✅ | 276 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

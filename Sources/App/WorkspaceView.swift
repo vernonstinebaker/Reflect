@@ -481,39 +481,51 @@ struct MarkdownBlocksView: View {
     private func inlineText(_ text: String, size: CGFloat) -> Text {
         let runs = InlineSegmenter.runs(in: text)
         guard !runs.isEmpty else { return Text("") }
-        var composed = Text("")
+        // AttributedString (not Text concatenation) so `.link` attributes work:
+        // wiki links navigate via the reflect:// router, markdown links open
+        // their URL.
+        var attributed = AttributedString()
         for run in runs {
-            let styled: Text
+            var font = Font.system(size: size, design: .serif)
+            var color = Theme.text
+            var linkURL: URL?
+            var bg: Color?
+            var underline = false
+
             switch run.style {
             case .plain:
-                styled = Text(run.text)
-                    .font(.system(size: size, design: .serif))
-                    .foregroundStyle(Theme.text)
+                break
             case .bold:
-                styled = Text(run.text)
-                    .font(.system(size: size, weight: .bold, design: .serif))
-                    .foregroundStyle(Theme.text)
+                font = .system(size: size, weight: .bold, design: .serif)
             case .italic:
-                styled = Text(run.text)
-                    .font(.system(size: size).italic())
-                    .foregroundStyle(Theme.text)
+                font = .system(size: size, design: .serif).italic()
             case .code:
-                styled = Text(run.text)
-                    .font(.system(size: size - 3, design: .monospaced))
-                    .foregroundStyle(Theme.accentSoftText)
-            case .link:
-                styled = Text(run.text)
-                    .font(.system(size: size, design: .serif))
-                    .foregroundStyle(Theme.accent)
-                    .underline()
+                font = .system(size: size - 3, design: .monospaced)
+                color = Theme.accentSoftText
+                bg = Theme.codeBackground
+            case .link(let urlString):
+                linkURL = URL(string: urlString)
+                color = Theme.accent
+                underline = true
             case .wikiLink:
-                styled = Text(run.text)
-                    .font(.system(size: size, design: .serif))
-                    .foregroundStyle(Theme.accent)
+                linkURL = DeepLinkRouter.wikiLinkURL(target: run.text)
+                color = Theme.accent
             }
-            composed = composed + styled
+
+            var container = AttributeContainer()
+            container.font = font
+            container.foregroundColor = color
+            if let linkURL {
+                container.link = linkURL
+                container.underlineStyle = underline ? .single : nil
+            }
+            if let bg {
+                container.backgroundColor = bg
+            }
+
+            attributed += AttributedString(run.text, attributes: container)
         }
-        return composed
+        return Text(attributed)
     }
 }
 

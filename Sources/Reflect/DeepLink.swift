@@ -15,6 +15,18 @@ public enum DeepLinkRouter {
     static let maxTextLength = 300
     static let maxBodyLength = 20_000
 
+    /// URL for an in-app wiki link, consumed by the deep-link router so
+    /// preview links navigate (or create) exactly like external links.
+    public static func wikiLinkURL(target: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "reflect"
+        components.host = "note"
+        components.queryItems = [URLQueryItem(name: "title", value: target)]
+        return components.url
+    }
+
+    /// URL for an in-app wiki link, consumed by the deep-link router so
+    /// preview links navigate (or create) exactly like external links.
     public static func parse(_ url: URL) -> DeepLink? {
         guard url.scheme?.lowercased() == "reflect" else { return nil }
         let host = url.host?.lowercased() ?? url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()

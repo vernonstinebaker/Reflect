@@ -3,15 +3,12 @@ import Reflect
 
 struct SidebarView: View {
     @Environment(AppState.self) private var appState
-    @State private var noteFilter = ""
-
     var body: some View {
         VStack(spacing: 0) {
             headerSection
             viewModeSection
             Divider()
             notesSection
-            filterField
         }
         .background(Theme.surfaceSunken)
     }
@@ -107,14 +104,14 @@ struct SidebarView: View {
 
             ScrollView {
                 LazyVStack(spacing: 1) {
-                    if visibleNotes.isEmpty {
-                        Text(noteFilter.isEmpty ? "No notes yet" : "No matches")
+                    if appState.filteredNotes.isEmpty {
+                        Text("No notes yet")
                             .font(.system(size: 12))
                             .foregroundStyle(Theme.textMuted)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 12)
                     } else {
-                        ForEach(visibleNotes, id: \.path) { note in
+                        ForEach(appState.filteredNotes, id: \.path) { note in
                             noteRow(note)
                         }
                     }
@@ -124,39 +121,6 @@ struct SidebarView: View {
         }
     }
 
-    private var visibleNotes: [GraphNote] {
-        guard !noteFilter.isEmpty else { return appState.filteredNotes }
-        let query = noteFilter.lowercased()
-        return appState.filteredNotes.filter {
-            $0.title.lowercased().contains(query)
-                || $0.source.lowercased().contains(query)
-                || $0.aliases.contains { $0.lowercased().contains(query) }
-        }
-    }
-
-    private var filterField: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: 10))
-                .foregroundStyle(Theme.textMuted)
-            TextField("Filter notes", text: $noteFilter)
-                .font(.system(size: 12))
-                .textFieldStyle(.plain)
-            if !noteFilter.isEmpty {
-                Button {
-                    noteFilter = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 10))
-                        .foregroundStyle(Theme.textMuted)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(Theme.surfaceSunken)
-    }
 
     private func sidebarItem(icon: String, label: String, mode: ViewMode) -> some View {
         Button {
