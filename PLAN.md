@@ -569,6 +569,24 @@ restored; GraphCanvasView regained its `onOpen` hook. Verified visually on the s
 **Reference anchors**: reference mobile tab bar (`mobile-tab-bar.tsx`).
 **Status**: ✅ Done (this commit).
 
+### Phase 36 — iOS editing chrome + inline task rendering
+**Goal**: One editing-dismiss control per note (top, checkmark style like Apple Notes), and note
+previews render GFM task checkboxes properly instead of literal `[ ]` text.
+**Tests first**:
+- `MarkdownParserTests` additions: `- [ ]`/`- [x]`/`- [X]` list items parse as task items with the
+  marker stripped from the text and checked state captured; plain bullets stay plain; mixed lists
+  preserve per-item state.
+**Deliverables**: `MarkdownBlock.taskChecks` (per-item `Bool?`); preview renders checkboxes
+(checked → filled + strikethrough); iOS editors show a single `checkmark.circle.fill` control
+(top trailing) replacing both "Done" buttons.
+**Reference anchors**: GFM task lists; Apple Notes editing chrome (green check to finish).
+**Status**: ✅ Done. Parser captures per-item task state (marker stripped, plain bullets nil) with
+tests; preview renders filled/empty checkboxes with strikethrough on checked items; iOS editors
+have exactly one dismissal control — a `checkmark.circle.fill` at the top trailing (nav bar),
+replacing the in-header Done and the keyboard accessory Done. Verified by source assertion + 269
+unit tests; on-device chrome placement to be eyeballed on the next phone run (XCUITest net for
+iOS chrome is a tracked follow-up — see Phase 37 candidate).
+
 ---
 
 ## Progress Tracker
@@ -601,7 +619,8 @@ restored; GraphCanvasView regained its `onOpen` hook. Verified visually on the s
 | 32 — Git sync verification | ✅ | 260 | (prior) |
 | 33 — Navigation history | ✅ | 266 | (prior) |
 | 34 — Idiomatic navigation + Graph on iOS | ✅ | 265 | (prior) |
-| 35 — Mobile tab registry tripwire | ✅ | 267 total | (this commit) |
+| 35 — Mobile tab registry tripwire | ✅ | 267 | (prior) |
+| 36 — Editing chrome + inline tasks | ✅ | 269 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

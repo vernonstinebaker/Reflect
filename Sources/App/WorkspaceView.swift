@@ -56,12 +56,17 @@ struct DailyView: View {
             }
         }
         .toolbar {
-            // Apple Notes pattern: a trailing nav-bar Done resigns the editor
-            // (iOS only; the header is fully visible on macOS).
+            // Apple Notes pattern: a green check finishes editing.
             #if os(iOS)
             ToolbarItem(placement: .topBarTrailing) {
                 if editorFocused {
-                    Button("Done") { editorFocused = false }
+                    Button {
+                        editorFocused = false
+                    } label: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 17))
+                            .foregroundStyle(.green)
+                    }
                 }
             }
             #endif
@@ -184,6 +189,20 @@ struct NoteEditorView: View {
                         )
                     }
                 }
+                .toolbar {
+                    #if os(iOS)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if editorFocused {
+                            Button {
+                                editorFocused = false
+                            } label: {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 17))
+                            }
+                        }
+                    }
+                    #endif
+                }
                 .onAppear { loadIfNeeded(note) }
                 .onChange(of: appState.selectedPath) {
                     loadIfNeeded(appState.selectedNote)
@@ -291,13 +310,6 @@ struct NoteEditorView: View {
             headerButton("paperclip", help: "Attach a file") {
                 attachFile(to: note.path)
             }
-            #if os(iOS)
-            if editorFocused {
-                Button("Done") { editorFocused = false }
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-            }
-            #endif
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
@@ -407,16 +419,24 @@ struct MarkdownBlocksView: View {
 
     private func unorderedListView(_ block: MarkdownBlock) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            ForEach(block.items, id: \.self) { item in
+            ForEach(Array(block.items.enumerated()), id: \.offset) { index, item in
                 HStack(alignment: .top, spacing: 8) {
-                    Text("•")
-                        .font(.system(size: 16))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 16)
+                    if let checked = block.taskChecks.indices.contains(index) ? block.taskChecks[index] : nil {
+                        Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 15))
+                            .foregroundStyle(checked ? Theme.accent : Theme.textMuted)
+                            .frame(width: 16)
+                    } else {
+                        Text("•")
+                            .font(.system(size: 16))
+                            .foregroundStyle(Theme.text)
+                            .frame(width: 16)
+                    }
                     Text(item)
                         .font(.system(size: 16, design: .serif))
                         .lineSpacing(4)
-                        .foregroundStyle(Theme.text)
+                        .strikethrough(block.taskChecks.indices.contains(index) && block.taskChecks[index] == true)
+                        .foregroundStyle(block.taskChecks.indices.contains(index) && block.taskChecks[index] == true ? Theme.textMuted : Theme.text)
                 }
             }
         }

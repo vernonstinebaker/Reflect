@@ -21,6 +21,9 @@ public struct MarkdownBlock: Sendable, Equatable, Identifiable {
     public let type: BlockType
     public var text: String = ""
     public var items: [String] = []
+    /// GFM task state per unordered-list item: nil = plain bullet,
+    /// false = unchecked task, true = checked task.
+    public var taskChecks: [Bool?] = []
     public var inline: [InlineFormat] = []
 
     public init(id: String, type: BlockType) {
@@ -81,12 +84,25 @@ public enum MarkdownParser: Sendable {
 
             if line.hasPrefix("- ") || line.hasPrefix("* ") {
                 var items: [String] = []
+                var taskChecks: [Bool?] = []
                 while i < lines.count && (lines[i].hasPrefix("- ") || lines[i].hasPrefix("* ")) {
-                    items.append(String(lines[i].dropFirst(2)))
+                    var item = String(lines[i].dropFirst(2))
+                    let trimmed = item.trimmingCharacters(in: .whitespaces)
+                    if trimmed.hasPrefix("[ ]") {
+                        taskChecks.append(false)
+                        item = String(trimmed.dropFirst(3)).trimmingCharacters(in: .whitespaces)
+                    } else if trimmed.hasPrefix("[x]") || trimmed.hasPrefix("[X]") {
+                        taskChecks.append(true)
+                        item = String(trimmed.dropFirst(3)).trimmingCharacters(in: .whitespaces)
+                    } else {
+                        taskChecks.append(nil)
+                    }
+                    items.append(item)
                     i += 1
                 }
                 var block = MarkdownBlock(id: UUID().uuidString, type: .unorderedList)
                 block.items = items
+                block.taskChecks = taskChecks
                 blocks.append(block)
                 continue
             }

@@ -45,7 +45,6 @@ struct MobileRootView: View {
             DailyView()
                 .navigationTitle("Today")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbarDoneBar()
         case "notes":
             MobileNotesView(selectedPath: $selectedNotePath)
         case "tasks":
@@ -64,23 +63,6 @@ struct MobileRootView: View {
     }
 }
 
-extension View {
-    /// A "Done" accessory above the keyboard — the only reliable way to resign
-    /// the first responder from a TextEditor on iOS.
-    func toolbarDoneBar() -> some View {
-        toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Done") {
-                    UIApplication.shared.sendAction(
-                        #selector(UIResponder.resignFirstResponder),
-                        to: nil, from: nil, for: nil
-                    )
-                }
-            }
-        }
-    }
-}
 
 
 /// iPhone: list pushes the editor; iPad splits list and editor.
