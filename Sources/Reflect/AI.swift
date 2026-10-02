@@ -139,7 +139,12 @@ public enum AIModelList {
         apiKey: String,
         session: URLSession? = nil
     ) async throws -> [String] {
-        let endpoint = baseURL.appendingPathComponent("models")
+        // Normalize like the chat client: the endpoint is always /v1/models,
+        // whether or not the user's URL already carries /v1.
+        var root = baseURL.absoluteString
+        while root.hasSuffix("/") { root.removeLast() }
+        if root.lowercased().hasSuffix("/v1") { root = String(root.dropLast(3)) }
+        let endpoint = URL(string: root)!.appendingPathComponent("v1/models")
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
@@ -175,11 +180,24 @@ public enum AIProviderID: String, Sendable, CaseIterable {
     case openaiCompatible = "openai-compatible"
 }
 
-public enum AIError: Error, Equatable {
+public enum AIError: Error, Equatable, LocalizedError {
     case unauthorized
     case rateLimited
     case httpStatus(Int)
     case badResponse
+
+    public var errorDescription: String? {
+        switch self {
+        case .unauthorized:
+            return "The provider rejected the API key (401 Unauthorized)."
+        case .rateLimited:
+            return "The provider rate limited the request (429)."
+        case .httpStatus(let code):
+            return "The provider returned HTTP \(code) for this request."
+        case .badResponse:
+            return "The provider's response was not valid OpenAI-compatible JSON."
+        }
+    }
 }
 
 public struct AIChatClient: Sendable {
