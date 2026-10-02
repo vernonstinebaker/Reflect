@@ -452,6 +452,25 @@ Deferred polish (non-blocking): VoiceOver pass, app icon asset, editor hover pre
 NSTextView introspection), auto-commit interval + conflict banner UI, editor selection-prompt
 transforms.
 
+### Phase 30 — Calendar month grid + day filtering (user-requested)
+**Goal**: An always-visible month calendar in the right context pane (macOS): dates with
+associated content are highlighted, clicking a date filters the notes list to that day's content.
+**Tests first**:
+- `AppStateDayFilterTests`: with a daily note for 2026-10-01, a note containing a `[[2026-10-01]]`
+  task link, and an unrelated note — setting `selectedDayFilter = "2026-10-01"` shows exactly the
+  daily note + the referencing note; clearing shows all.
+- `GraphBuilderTests` (defect fix bundled here): edges resolve through subject-alias titles and
+  case folding — exact-title matching had silently dropped graph edges.
+**Deliverables**: `NoteCalendarView` (month grid: month paging, weekday row, highlighted note-days,
+today ring, click-to-filter with toggle-off, clear chip beside the NOTES header);
+`AppState.selectedDayFilter` applied inside `filteredNotes` (daily note + `[[date]]` referencers).
+EventKit meeting agenda remains below the grid for daily notes (permission-gated). macOS context
+pane only — iOS gets the grid in a later mobile pass.
+**Reference anchors**: the reference's calendar-context pattern (events on daily notes) extended
+with a date-grid navigation surface; daily-note + wiki-link date association per `daily/` +
+`[[YYYY-MM-DD]]` conventions.
+**Status**: ✅ Done (this commit). Also fixed here: graph edges missing for alias-titled notes.
+
 ---
 
 ## Progress Tracker
@@ -478,7 +497,8 @@ transforms.
 | 26 — iOS/iPadOS | ✅ | 236 total | (this commit) |
 | 27 — CLI | ✅ | 242 total | (this commit) |
 | 28 — Deep links + capture | ✅ | 249 total | (this commit) |
-| 29 — Parity audit + release | ✅ | 259 total | (this commit) |
+| 29 — Parity audit + release | ✅ | 259 | (prior) |
+| 30 — Calendar grid + day filter | ✅ | 257 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

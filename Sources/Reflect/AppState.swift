@@ -34,6 +34,9 @@ public final class AppState {
     public private(set) var searchIndex: SearchIndex
     public var selectedPath: String?
     public var selectedTag: String?
+    /// ISO date; when set, the notes list shows the daily note for that date
+    /// plus any note referencing it (links, scheduled tasks).
+    public var selectedDayFilter: String?
     public var searchQuery: String = ""
     public var viewMode: ViewMode = .daily
     public var showSettings = false
@@ -91,6 +94,10 @@ public final class AppState {
 
     public var filteredNotes: [GraphNote] {
         var notes = store.notes.filter { !$0.isTemplate }
+        if let day = selectedDayFilter {
+            let dailyPath = try? GraphPaths.dailyPath(day)
+            notes = notes.filter { $0.path == dailyPath || $0.source.contains("[[\(day)]]") }
+        }
         if let tag = selectedTag {
             notes = notes.filter { note in
                 TagParser.parseAll(from: note.source).contains(tag)

@@ -29,6 +29,26 @@ struct GraphBuilderTests {
         #expect(hasGamma)
     }
 
+    @Test("Edges resolve through subject aliases and case folding")
+    @MainActor
+    func aliasEdges() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ReflectGraphAliasTests-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: tempDir)
+
+        let babbage = try store.createNote(title: "Babbage // Charles Babbage")
+        let ada = try store.createNote(title: "Ada Lovelace")
+        try store.createNote(title: "Letter", body: "Dear [[Charles Babbage]] and [[ada lovelace]]")
+
+        let graph = GraphBuilder.build(store: store)
+        #expect(graph.nodes.count == 3)
+        #expect(graph.edges.count == 2)
+        let targets = Set(graph.edges.map(\.to))
+        #expect(targets == [babbage.id, ada.id])
+        try? FileManager.default.removeItem(at: tempDir)
+    }
+
     @Test("No wiki links produces empty graph")
     @MainActor
     func emptyGraph() throws {
