@@ -4,6 +4,7 @@ import Reflect
 struct GraphCanvasView: View {
     @Environment(AppState.self) private var appState
     var graph: Graph = Graph()
+    var onOpen: ((String) -> Void)? = nil
 
     var body: some View {
         GeometryReader { geo in
@@ -65,7 +66,11 @@ struct GraphCanvasView: View {
         ForEach(graph.nodes) { node in
             if let pos = positions[node.id] {
                 Button {
-                    appState.openNote(id: node.id)
+                    if let onOpen {
+                        onOpen(node.id)
+                    } else {
+                        appState.openNote(id: node.id)
+                    }
                 } label: {
                     VStack(spacing: 4) {
                         Circle()

@@ -340,6 +340,13 @@
                 "Reflect/compile-sources",
                 "ReflectiOS/compile-sources"
               ]
+            },
+            {
+              "path": "MobileTabs.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
             }
           ]
         }
@@ -613,6 +620,12 @@
             },
             {
               "path": "GitAppFlowTests.swift",
+              "target-membership": [
+                "CoreTests/compile-sources"
+              ]
+            },
+            {
+              "path": "MobileTabsTests.swift",
               "target-membership": [
                 "CoreTests/compile-sources"
               ]
