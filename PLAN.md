@@ -649,7 +649,18 @@ cannot see: sidebar → note editor, editor → preview, preview link click-thro
 `UITests/ReflectUITests.swift`, UITests scheme; accessibility labels on editor header controls as
 needed. This closes the "shipped without testing the UI" gap from Phases 34/36.
 **Reference anchors**: sibling `FDD/FDDUITests` (same project format, bundle.ui-testing target).
-**Status**: 🔲
+**Status**: ⏸ Blocked on environment — infrastructure proven, activation refused remotely. The
+UITests target + scheme + three tests are in place and EXECUTE (the runner launches the real app
+headlessly; ad-hoc signing `CODE_SIGN_IDENTITY=-` avoids the SSH locked-keychain codesign failure;
+a `-uitest-temp-graph` launch argument isolates test data to Application
+Support/ReflectGraph-UITest; a11y labels+identifiers set on sidebar rows and graph nodes). On
+vdsmacbookair the app launches but macOS refuses activation ("current state: Running Background",
+60s timeout) because that Mac's display is locked/asleep — UI queries cannot proceed. **To run**:
+unlock vdsmacbookair (log in as vds, idle desktop), then
+`ssh vdsmacbookair 'cd ~/Reflect && xcodebuild -scheme UITests -destination "platform=macOS" test CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO'`.
+The debug hierarchy-dump test (testDebugHierarchy, writes /tmp/reflect-ui-hierarchy.txt) is kept
+for query tuning. Same auth/approval quirk may fire once on first remote run — approve the
+Touch ID prompt.
 
 ---
 

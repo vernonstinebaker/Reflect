@@ -85,6 +85,7 @@ struct GraphCanvasView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(node.title)
+                .accessibilityIdentifier(node.title)
                 .position(pos)
             }
         }

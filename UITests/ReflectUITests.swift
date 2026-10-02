@@ -7,8 +7,8 @@ import XCTest
 /// the user's real notes.
 final class ReflectUITests: XCTestCase {
     private var graphFolder: URL {
-        URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-            .appendingPathComponent("reflect-uitest-graph", isDirectory: true)
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appendingPathComponent("ReflectGraph-UITest", isDirectory: true)
     }
 
     override func setUpWithError() throws {
@@ -19,7 +19,7 @@ final class ReflectUITests: XCTestCase {
         let notes = graphFolder.appendingPathComponent("notes", isDirectory: true)
         try fm.createDirectory(at: notes, withIntermediateDirectories: true)
 
-        try write("# Babbage // Charles Babbage\n\nDesigned the [[Analytical Engine]]. Wrote to [[Ada Lovelace]].\n\n#history\n",
+        try write("# Babbage\n\nDesigned the [[Analytical Engine]]. Wrote to [[Ada Lovelace]].\n\n#history\n",
                   to: notes.appendingPathComponent("babbage.md"))
         try write("# Ada Lovelace\n\nProgrammed the [[Analytical Engine]]. See [[Babbage]].\n\n#history\n",
                   to: notes.appendingPathComponent("ada-lovelace.md"))
@@ -32,9 +32,20 @@ final class ReflectUITests: XCTestCase {
     }
 
     @MainActor
+    func testDebugHierarchy() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-uitest-temp-graph"]
+        app.launch()
+        sleep(3)
+        try? app.debugDescription.write(
+            to: URL(fileURLWithPath: "/tmp/reflect-ui-hierarchy.txt"),
+            atomically: true, encoding: .utf8)
+    }
+
+    @MainActor
     func testSidebarToNote() throws {
         let app = XCUIApplication()
-        app.launchArguments += [GraphLocation.uiTestArgument]
+        app.launchArguments += ["-uitest-temp-graph"]
         app.launch()
 
         let row = app.buttons["Babbage"].firstMatch
@@ -48,7 +59,7 @@ final class ReflectUITests: XCTestCase {
     @MainActor
     func testGraphPane() throws {
         let app = XCUIApplication()
-        app.launchArguments += [GraphLocation.uiTestArgument]
+        app.launchArguments += ["-uitest-temp-graph"]
         app.launch()
 
         app.buttons["Graph"].firstMatch.tap()
@@ -59,11 +70,11 @@ final class ReflectUITests: XCTestCase {
     @MainActor
     func testPreviewLinkNavigates() throws {
         let app = XCUIApplication()
-        app.launchArguments += [GraphLocation.uiTestArgument]
+        app.launchArguments += ["-uitest-temp-graph"]
         app.launch()
 
         app.buttons["Babbage"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Babbage // Charles Babbage"]
+        XCTAssertTrue(app.staticTexts["Babbage"]
             .firstMatch.waitForExistence(timeout: 3))
         app.typeKey("e", modifierFlags: .command) // preview
 
