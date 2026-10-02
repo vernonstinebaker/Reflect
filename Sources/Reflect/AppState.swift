@@ -17,8 +17,8 @@ public enum GraphLocation {
 
     public static func current() -> URL {
         if ProcessInfo.processInfo.arguments.contains(uiTestArgument) {
-            let dir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-                .appendingPathComponent("reflect-uitest-graph", isDirectory: true)
+            let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            let dir = support.appendingPathComponent("ReflectGraph-UITest", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             return dir
         }
