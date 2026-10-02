@@ -659,6 +659,20 @@ foreground, or on-device debugging of the synthetic-interaction behavior. Debug 
 testDebugHierarchy dumps the a11y tree to /tmp/reflect-ui-hierarchy.txt. Local XCUITest runs on
 this Mac also work but take over the screen (user prefers vdsmacbookair for those).
 
+### Phase 40 — In-window wiki-link navigation (OpenURLAction)
+**Goal**: Clicking an inline `[[wiki link]]` in the preview must navigate the current pane — not
+open a second window. Root cause: `.link` URLs open through LaunchServices, and macOS SwiftUI
+delivers deep links to a NEW window by default. Fix: override the `openURL` environment action on
+the workspace so `reflect://` URLs route in-process to `AppState.handleDeepLink` (same code path
+as the BACKLINKS panel), while external http(s) links keep their system behavior.
+**Tests**: routing logic already covered by `DeepLinkTests` (`handleDeepLink` open/navigate paths);
+this phase is presentation wiring around that tested logic, verified by manual click-through.
+**Deliverables**: `.environment(\.openURL, ...)` scoped to the workspace; LINKED NOTES (outgoing)
+and BACKLINKS (incoming) remain distinct sections — both directions are intentional.
+**Reference anchors**: SwiftUI `OpenURLAction` docs; reference app renders preview links as
+in-app navigable.
+**Status**: 🔲
+
 ---
 
 ## Progress Tracker
