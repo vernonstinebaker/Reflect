@@ -217,6 +217,10 @@ struct SettingsView: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 220)
                 }
+                Text("Embeddings require your provider to serve /v1/embeddings. Local options: LM Studio or Ollama running an embedding model such as nomic-embed-text (Ollama: OLLAMA_ORIGINS=* ollama serve). The cache location below is where Reflect stores the computed vectors — it can be any folder you choose.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Text("Cache location")
                         .font(.system(size: 13))
@@ -243,7 +247,8 @@ struct SettingsView: View {
                 }
 
                 Button {
-                    configStore.save(providerConfig)
+                    configStore.save(providerConfig.sanitized)
+                    providerConfig = providerConfig.sanitized
                     Task { await loadModels(force: true) }
                 } label: {
                     Text("Save AI Settings")
@@ -284,7 +289,12 @@ struct SettingsView: View {
     }
 
     private func loadModels(force: Bool = false) async {
-        let config = configStore.config
+        // Use the fields as edited on screen; fall back to the saved config
+        // only while they are empty (first open before the user types).
+        var config = providerConfig.baseURL.isEmpty || providerConfig.apiKey.isEmpty
+            ? configStore.config
+            : providerConfig
+        config = config.sanitized
         guard !config.baseURL.isEmpty, !config.apiKey.isEmpty else { return }
         if !force && !modelIDs.isEmpty { return }
         modelFetchNote = "Loading models…"

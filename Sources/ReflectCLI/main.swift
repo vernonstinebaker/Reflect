@@ -8,9 +8,9 @@ struct ReflectCLIEntrypoint {
     }
 
     @MainActor
-    static func run() {
+    static func run() async {
         do {
-            let output = try ReflectCLI.run(Array(CommandLine.arguments.dropFirst()))
+            let output = try await ReflectCLI.run(Array(CommandLine.arguments.dropFirst()))
             if !output.isEmpty {
                 print(output)
             }
