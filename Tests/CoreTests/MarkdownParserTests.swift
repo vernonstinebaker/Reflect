@@ -120,3 +120,33 @@ struct MarkdownParserTests {
         #expect(paragraphs.count == 2)
     }
 }
+
+@Suite("MarkdownTaskItems")
+struct MarkdownTaskItemTests {
+    @Test("task markers parse as checked/unchecked items with marker stripped")
+    func taskItems() {
+        let blocks = MarkdownParser.parse("""
+        - [ ] buy milk
+        - [x] wash car
+        - [X] also done
+        - plain bullet
+        """)
+        let list = blocks.first { $0.type == .unorderedList }
+        #expect(list != nil)
+        let checks = list?.taskChecks
+        #expect(checks?.count == 4)
+        #expect(checks?[0] == false)
+        #expect(checks?[1] == true)
+        #expect(checks?[2] == true)
+        #expect(checks?[3] == nil, "plain bullet is not a task")
+        #expect(list?.items[0] == "buy milk")
+        #expect(list?.items[1] == "wash car")
+        #expect(list?.items[3] == "plain bullet")
+    }
+
+    @Test("non-list lines are unaffected")
+    func nonLists() {
+        let blocks = MarkdownParser.parse("just a paragraph")
+        #expect(blocks.allSatisfy { $0.taskChecks.allSatisfy { $0 == nil } })
+    }
+}
