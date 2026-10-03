@@ -988,22 +988,9 @@ struct SimilarNotesSection: View {
             // initialization can block for a long time on first use, which
             // previously froze the whole app right after opening a note.
             loadTask = Task.detached(priority: .utility) {
-                let provider: EmbeddingProvider
-                if config.embeddingsSource == .provider, !config.apiKey.isEmpty {
-                    provider = OpenAIEmbeddingProvider(
-                        model: config.embeddingsModel,
-                        apiKey: config.apiKey,
-                        baseURL: config.baseURL.hasSuffix("/v1")
-                            ? URL(string: String(config.baseURL.dropLast(3)))!
-                            : URL(string: config.baseURL)!
-                    )
-                } else {
-                    provider = AppleNLEmbeddingProvider()
-                }
                 let searcher = SemanticSearch(
                     indexDirectory: config.embeddingsCacheDirectory(fallback: folder),
-                    provider: provider
-                )
+                    provider: EmbeddingsResolver.provider(for: config))
                 for candidate in candidates where searcher.chunkCount(noteID: candidate.id) == 0 {
                     try? await searcher.index(note: candidate)
                     if Task.isCancelled { return }

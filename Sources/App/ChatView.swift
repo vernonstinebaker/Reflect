@@ -52,19 +52,37 @@ final class ChatState {
             baseURL: config.chatEndpointBase
         )
 
-        guard let note = appState.selectedNote else {
-            statusText = "Open a note first — answers are grounded in the note you're viewing."
-            busy = false
-            return
+        // Retrieval runs across ALL notes — the question is embedded and the
+        // most relevant notes become the grounded context (with citations).
+        // The active note is pinned in front so "this note" questions keep
+        // working. Heavy embedding work stays off the main actor.
+        let store = appState.store
+        let candidates = store.notes
+        let active = appState.selectedNote
+        let embeddingsDir = config.embeddingsCacheDirectory(fallback: store.folder)
+        let provider = EmbeddingsResolver.provider(for: config)
+        let retrieved = await Task.detached(priority: .userInitiated) {
+            await ChatContext.retrieve(
+                query: question,
+                notes: candidates,
+                activeNote: active,
+                provider: provider,
+                embeddingsDirectory: embeddingsDir)
+        }.value
+
+        // Full-text fallback when embeddings produced nothing (e.g. provider
+        // failure) — private notes stay out of either path.
+        var results = retrieved
+        if results.isEmpty {
+            results = Array(((try? appState.searchIndex.search(
+                question, notes: candidates.filter { !$0.isPrivate })) ?? []).prefix(6))
         }
-        let assembled = ChatContext.assemble(
-            results: [SearchResult(id: "note", note: note, snippet: "")],
-            store: appState.store
-        )
+
+        let assembled = ChatContext.assemble(results: results, store: appState.store)
         citations = assembled.citations
 
         if assembled.citations.isEmpty {
-            statusText = "The current note can't be used as context."
+            statusText = "No notes matched your question."
             busy = false
             return
         }
@@ -136,7 +154,7 @@ struct ChatView: View {
 
     private func composer(_ chat: ChatState) -> some View {
         HStack(spacing: 8) {
-            TextField("Ask about the current context…", text: Bindable(chat).input)
+            TextField("Ask about your notes…", text: Bindable(chat).input)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .onSubmit {

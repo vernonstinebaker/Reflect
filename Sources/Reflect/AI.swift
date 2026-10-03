@@ -366,6 +366,24 @@ public struct AIChatClient: Sendable {
 
 // MARK: - Context assembly with citations
 
+/// Maps the user's embeddings configuration to a concrete provider: their
+/// OpenAI-compatible endpoint when selected and keyed, Apple on-device
+/// otherwise (works offline with no key).
+public enum EmbeddingsResolver {
+    public static func provider(for config: AIProviderConfig) -> EmbeddingProvider {
+        if config.embeddingsSource == .provider, !config.apiKey.isEmpty {
+            let base = config.baseURL.hasSuffix("/v1")
+                ? String(config.baseURL.dropLast(3))
+                : config.baseURL
+            return OpenAIEmbeddingProvider(
+                model: config.embeddingsModel,
+                apiKey: config.apiKey,
+                baseURL: URL(string: base)!)
+        }
+        return AppleNLEmbeddingProvider()
+    }
+}
+
 public struct ChatCitation: Sendable, Equatable, Identifiable {
     public let id: Int
     public let path: String
@@ -373,6 +391,39 @@ public struct ChatCitation: Sendable, Equatable, Identifiable {
 }
 
 public enum ChatContext {
+    /// Whole-graph retrieval for chat: embed the question and rank every
+    /// candidate note (templates and private notes excluded), lazily indexing
+    /// notes that aren't embedded yet. Falls back to an empty result set when
+    /// embeddings fail — the caller can use text search instead. When
+    /// `activeNote` is set and retrieval missed it, it is pinned to the front
+    /// so "this note" questions keep working.
+    public static func retrieve(
+        query: String,
+        notes: [GraphNote],
+        activeNote: GraphNote? = nil,
+        provider: EmbeddingProvider,
+        embeddingsDirectory: URL,
+        limit: Int = 6
+    ) async -> [SearchResult] {
+        let candidates = notes.filter { !$0.isTemplate && !$0.isPrivate }
+        let searcher = SemanticSearch(indexDirectory: embeddingsDirectory, provider: provider)
+        for candidate in candidates where searcher.chunkCount(noteID: candidate.id) == 0 {
+            try? await searcher.index(note: candidate)
+        }
+        // Cap the retrieved list BEFORE the active-note pin, so "missed"
+        // means missed the final set, not merely ranked below the cutoff.
+        var results = Array(((try? await searcher.search(query, notes: candidates)) ?? [])
+            .prefix(limit))
+
+        if let activeNote, !activeNote.isPrivate,
+           !results.contains(where: { $0.note.path == activeNote.path }) {
+            results.insert(
+                SearchResult(id: "active", note: activeNote, snippet: ""),
+                at: 0)
+        }
+        return results
+    }
+
     public static func assemble(results: [SearchResult], store: GraphStore, maxChars: Int = 8000) -> (context: String, citations: [ChatCitation]) {
         var blocks: [String] = []
         var citations: [ChatCitation] = []
