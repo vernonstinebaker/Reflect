@@ -209,6 +209,8 @@ struct MobileSettingsView: View {
     @AppStorage("gitName") private var gitName = ""
     @AppStorage("gitEmail") private var gitEmail = ""
     @AppStorage("gitRemote") private var gitRemote = ""
+    @State private var providerConfig = AIProviderConfig()
+    @State private var configStore = AIProviderConfigStore()
 
     var body: some View {
         Form {
@@ -220,6 +222,7 @@ struct MobileSettingsView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
+            aiSections
             Section("Appearance") {
                 Picker("Theme", selection: $appearance) {
                     Text("System").tag("system")
@@ -243,7 +246,59 @@ struct MobileSettingsView: View {
                 LabeledContent("Notes", value: "\(appState.store.notes.count)")
             }
         }
+        .task {
+            providerConfig = configStore.config
+        }
         .preferredColorScheme(colorScheme)
+    }
+
+    /// Same config store as the macOS AI section (shared UserDefaults keys),
+    /// laid out Form-style for iOS.
+    @ViewBuilder
+    private var aiSections: some View {
+        Section {
+            TextField("Name (optional)", text: $providerConfig.name)
+            TextField("Server URL (https://host/v1)", text: $providerConfig.baseURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            SecureField("API key", text: $providerConfig.apiKey)
+            TextField("Chat model", text: $providerConfig.chatModel)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } header: {
+            Text("AI Provider (OpenAI-compatible)")
+        } footer: {
+            Text("Used by Ask Your Notes. Model ids look like gpt-4o-mini or llama3:latest.")
+        }
+        Section {
+            TextField("System prompt (optional)", text: $providerConfig.systemPrompt, axis: .vertical)
+                .lineLimit(3...5)
+        } header: {
+            Text("System Prompt")
+        }
+        Section {
+            Picker("Source", selection: $providerConfig.embeddingsSource) {
+                Text("Apple on-device (default)").tag(EmbeddingsSource.apple)
+                Text("External provider").tag(EmbeddingsSource.provider)
+            }
+            if providerConfig.embeddingsSource == .provider {
+                TextField("Embedding model", text: $providerConfig.embeddingsModel)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+            Toggle("Semantic search", isOn: $providerConfig.semanticSearchEnabled)
+        } header: {
+            Text("Embeddings")
+        } footer: {
+            Text("Apple on-device embeddings work offline with no key. External providers must serve /v1/embeddings (e.g. LM Studio or Ollama with an embedding model). Vectors are cached in the graph folder.")
+        }
+        Section {
+            Button("Save AI Settings") {
+                configStore.save(providerConfig.sanitized)
+                providerConfig = providerConfig.sanitized
+            }
+        }
     }
 
     private var colorScheme: ColorScheme? {
