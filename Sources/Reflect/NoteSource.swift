@@ -1,6 +1,23 @@
 import Foundation
 
 public enum NoteSource {
+    /// One-line body preview for note lists: frontmatter and headings
+    /// stripped, remaining lines joined, capped at `limit` characters.
+    public static func snippet(in source: String, limit: Int) -> String {
+        let body = Frontmatter.split(source).body
+        var joined = body
+            .components(separatedBy: "\n")
+            .filter {
+                !$0.trimmingCharacters(in: .whitespaces).isEmpty
+                    && !$0.trimmingCharacters(in: .whitespaces).hasPrefix("# ")
+            }
+            .joined(separator: " ")
+        if joined.count > limit {
+            joined = String(joined.prefix(limit))
+        }
+        return joined
+    }
+
     public static func title(in source: String, frontmatterTitle: String? = nil) -> String? {
         if let frontmatterTitle, !frontmatterTitle.trimmingCharacters(in: .whitespaces).isEmpty {
             return frontmatterTitle.trimmingCharacters(in: .whitespaces)

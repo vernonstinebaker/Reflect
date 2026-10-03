@@ -93,7 +93,7 @@ struct MobileRootView: View {
         switch id {
         case "daily":
             DailyView()
-                .navigationTitle("Today")
+                .navigationTitle("Reflect")
                 .navigationBarTitleDisplayMode(.inline)
         case "notes":
             MobileNotesView(selectedPath: $selectedNotePath)
@@ -120,16 +120,6 @@ struct MobileNotesView: View {
     @Environment(AppState.self) private var appState
     @Binding var selectedPath: String?
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var filter = ""
-
-    private var visibleNotes: [GraphNote] {
-        guard !filter.isEmpty else { return appState.filteredNotes }
-        let query = filter.lowercased()
-        return appState.filteredNotes.filter {
-            $0.title.lowercased().contains(query)
-                || $0.source.lowercased().contains(query)
-        }
-    }
 
     var body: some View {
         if sizeClass == .regular {
@@ -143,7 +133,7 @@ struct MobileNotesView: View {
             .navigationBarTitleDisplayMode(.inline)
         } else {
             List {
-                ForEach(visibleNotes, id: \.path) { note in
+                ForEach(appState.filteredNotes, id: \.path) { note in
                     NavigationLink {
                         NoteEditorView()
                             .onAppear {
@@ -153,10 +143,15 @@ struct MobileNotesView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(note.displayTitle.isEmpty ? "Untitled" : note.displayTitle)
                                 .font(.system(size: 15, weight: .medium))
-                            Text(note.source)
-                                .font(.system(size: 12))
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                            // Body preview without frontmatter/headings —
+                            // the raw source leaks "---" on every row.
+                            let snippet = NoteSource.snippet(in: note.source, limit: 120)
+                            if !snippet.isEmpty {
+                                Text(snippet)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
                         }
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -172,7 +167,6 @@ struct MobileNotesView: View {
             .listStyle(.plain)
             .navigationTitle("Notes")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $filter, placement: .navigationBarDrawer(displayMode: .always), prompt: "Filter notes")
             .toolbar {
                 Button {
                     appState.createNote()
