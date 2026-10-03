@@ -673,6 +673,25 @@ and BACKLINKS (incoming) remain distinct sections — both directions are intent
 in-app navigable.
 **Status**: 🔲
 
+### Phase 41 — Sync validation (git end-to-end + iCloud graph relocation)
+**Goal**: Validate both sync paths against real infrastructure: a Reflect notes repo on
+orangepi:3000 (Gitea) and the graph folder living in iCloud Drive.
+**Validation performed** (all verified):
+- Created `vds/Reflect` repo on orangepi:3000 via `tea repos create`.
+- Graph folder git: init -> identity commit -> push (4 notes + index) -> clone to /tmp -> edit ->
+  push -> pull back -> content verified (round-trip OK).
+- App git defaults set (gitName/gitEmail/gitRemote = git@orangepi:vds/Reflect.git) so the
+  Settings' Commit & Push / Pull buttons target the real repo.
+- Graph relocated to iCloud Drive (com~apple~CloudDocs/ReflectGraph); app relaunched reading from
+  it; daily note created by the app lands in the iCloud copy (APP-WROTE-TO-ICLOUD verified);
+  git history intact in the iCloud copy and pushable (GIT-ON-ICLOUD-OK). Documents copy retained
+  as backup.
+**Known caveats**: .git inside an iCloud-synced folder is fine single-device but can conflict if
+two devices run git simultaneously — treat orangepi push/pull as the cross-device mechanism and
+iCloud as file-level backup/mirror. iOS app uses its own local graph (iCloud graph on iOS is
+future scope). testSidebarRowOpensNote synthetic-tap limitation unchanged (see Phase 39).
+**Status**: ✅ Validated (this commit).
+
 ---
 
 ## Progress Tracker
