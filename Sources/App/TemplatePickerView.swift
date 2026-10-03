@@ -41,6 +41,7 @@ struct TemplatePickerView: View {
             let title = newTitle.trimmingCharacters(in: .whitespaces)
             if let note = try? TemplateStore.newNote(from: template, title: title, store: appState.store) {
                 appState.selectedPath = note.path
+                appState.editOnOpenPath = note.path
                 appState.viewMode = .notes
             }
             dismiss()

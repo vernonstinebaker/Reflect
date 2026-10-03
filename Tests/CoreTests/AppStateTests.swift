@@ -342,3 +342,35 @@ struct AppStateFutureDayFilterTests {
         return String(format: "%04d-%02d-%02d", c.year ?? 1970, c.month ?? 1, c.day ?? 1)
     }
 }
+
+@Suite("AppState EditOnOpen")
+@MainActor
+struct AppStateEditOnOpenTests {
+    private func makeAppState() throws -> AppState {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-editonopen-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        return AppState(store: store, searchIndex: SearchIndex(directory: dir))
+    }
+
+    @Test("created notes open in edit; existing notes open in view")
+    func editOnOpen() throws {
+        let state = try makeAppState()
+        let existing = try state.store.createNote(title: "Existing")
+
+        // Creating a note flags it for edit-on-open.
+        state.createNote()
+        #expect(state.editOnOpenPath == state.selectedPath)
+
+        // Opening an existing note does not.
+        state.editOnOpenPath = nil
+        state.openNote(path: existing.path)
+        #expect(state.editOnOpenPath == nil)
+
+        // A link to a missing note creates it — that's a new note.
+        state.openOrCreateLink(target: "Brand New Link")
+        #expect(state.editOnOpenPath == state.selectedPath)
+        #expect(state.selectedPath?.hasPrefix("notes/") == true)
+    }
+}
