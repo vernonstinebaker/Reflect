@@ -112,20 +112,3 @@ final class ReflectUITests: XCTestCase {
                       "link click should navigate to the target note")
     }
 }
-    @MainActor
-    func testDebugHierarchy() throws {
-        let app = XCUIApplication()
-        app.launchArguments += ["-uitest-temp-graph"]
-        app.launch()
-
-        openNoteViaDeepLink(app, title: "Babbage")
-        _ = app.staticTexts["Babbage"].firstMatch.waitForExistence(timeout: 10)
-        app.typeKey("e", modifierFlags: .command) // preview
-        sleep(3)
-
-        let hierarchy = app.debugDescription
-        try? hierarchy.write(to: graphFolder.appendingPathComponent("preview-a11y.txt"),
-                             atomically: true, encoding: .utf8)
-    }
-
-
