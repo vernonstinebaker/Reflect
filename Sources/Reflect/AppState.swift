@@ -115,9 +115,12 @@ public final class AppState {
         var sources = [
             FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
                 .appendingPathComponent("ReflectGraph", isDirectory: true),
-            FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph", isDirectory: true),
         ]
+        #if os(macOS)
+        sources.append(
+            FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph", isDirectory: true))
+        #endif
         if let saved, ICloudGraph.isLegacyDefault(saved) {
             sources.append(URL(fileURLWithPath: saved))
         }
