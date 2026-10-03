@@ -95,6 +95,7 @@ final class ReflectUITests: XCTestCase {
             return
         }
         eyeBtn.tap() // preview
+        sleep(2)
 
         // macOS XCUITest does not expose links embedded in Text as separate
         // elements — click the link by position inside the rendered paragraph
@@ -102,13 +103,28 @@ final class ReflectUITests: XCTestCase {
         let para = app.descendants(matching: .any).matching(NSPredicate(
             format: "label CONTAINS 'Designed the'"
         )).firstMatch
-        XCTAssertTrue(para.waitForExistence(timeout: 10), "preview paragraph should render")
+        if !para.waitForExistence(timeout: 5) {
+            let hierarchy = app.debugDescription
+            let paths = [graphFolder.appendingPathComponent("preview-a11y.txt"),
+                         URL(fileURLWithPath: "/tmp/reflect-preview-a11y.txt")]
+            for path in paths {
+                try? hierarchy.write(to: path, atomically: true, encoding: .utf8)
+            }
+        }
+        if !para.waitForExistence(timeout: 10) {
+            let hierarchy = app.debugDescription
+            try? hierarchy.write(to: graphFolder.appendingPathComponent("preview-a11y.txt"),
+                                 atomically: true, encoding: .utf8)
+            XCTFail("STAGE2: preview paragraph not found — a11y dumped")
+            return
+        }
         let frame = para.frame
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.minX + frame.width * 0.25, dy: frame.minY + frame.height / 2))
             .tap()
 
-        XCTAssertTrue(app.staticTexts["Analytical Engine"].firstMatch.waitForExistence(timeout: 10),
-                      "link click should navigate to the target note")
+        if !app.staticTexts["Analytical Engine"].firstMatch.waitForExistence(timeout: 10) {
+            XCTFail("STAGE3: link click did not navigate")
+        }
     }
 }
