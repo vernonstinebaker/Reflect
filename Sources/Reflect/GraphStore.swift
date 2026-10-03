@@ -12,6 +12,7 @@ public struct GraphNote: Sendable, Equatable, Identifiable {
     public var isTemplate: Bool
     public var managed: Bool
     public var modifiedAt: Date
+    public var createdAt: Date
 
     public var displayTitle: String {
         NoteSource.displayTitle(title)
@@ -110,10 +111,12 @@ public final class GraphStore {
             title = NoteSource.title(in: split.body, frontmatterTitle: parsed.data.title) ?? ""
         }
         var modified = Date.distantPast
-        if let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path),
-           let date = attributes[.modificationDate] as? Date {
-            modified = date
+        var created = Date.distantPast
+        if let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path) {
+            if let date = attributes[.modificationDate] as? Date { modified = date }
+            if let date = attributes[.creationDate] as? Date { created = date }
         }
+        if created == .distantPast { created = modified }
         return GraphNote(
             path: path,
             id: parsed.data.id ?? path,
@@ -125,7 +128,8 @@ public final class GraphStore {
             isDaily: isDaily,
             isTemplate: isTemplate,
             managed: isManagedPath(path, id: parsed.data.id),
-            modifiedAt: modified
+            modifiedAt: modified,
+            createdAt: created
         )
     }
 

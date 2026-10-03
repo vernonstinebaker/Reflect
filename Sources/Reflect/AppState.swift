@@ -45,7 +45,21 @@ public final class AppState {
     public var selectedTag: String?
     /// ISO date; when set, the notes list shows the daily note for that date
     /// plus any note referencing it (links, scheduled tasks).
-    public var selectedDayFilter: String?
+    public var selectedDayFilter: String? {
+        didSet {
+            if selectedDayFilter != nil {
+                openDaily(date: selectedDayFilterDate ?? Date())
+            }
+        }
+    }
+
+    private var selectedDayFilterDate: Date? {
+        selectedDayFilter.flatMap { day in
+            let parts = day.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        }
+    }
     public var searchQuery: String = ""
     public var viewMode: ViewMode = .daily
     public var showSettings = false
@@ -106,7 +120,14 @@ public final class AppState {
         var notes = store.notes.filter { !$0.isTemplate }
         if let day = selectedDayFilter {
             let dailyPath = try? GraphPaths.dailyPath(day)
-            notes = notes.filter { $0.path == dailyPath || $0.source.contains("[[\(day)]]") }
+            notes = notes.filter { note in
+                // The day's daily note, notes referencing that date (links and
+                // scheduled tasks), and notes created or last modified that day.
+                note.path == dailyPath
+                    || note.source.contains("[[\(day)]]")
+                    || Self.isoDay(note.createdAt) == day
+                    || Self.isoDay(note.modifiedAt) == day
+            }
         }
         if let tag = selectedTag {
             notes = notes.filter { note in
@@ -140,6 +161,11 @@ public final class AppState {
 
     public func openGraph() {
         viewMode = .graph
+    }
+
+    static func isoDay(_ date: Date) -> String {
+        let comps = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", comps.year ?? 1970, comps.month ?? 1, comps.day ?? 1)
     }
 
     public func openTasksRoot() {

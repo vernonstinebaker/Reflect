@@ -61,6 +61,18 @@ public enum PaletteEngine {
             for note in notes.prefix(5) {
                 results.append((noteEntry(note), 1))
             }
+        } else if trimmed.hasPrefix("created:"), let day = String(trimmed.dropFirst("created:".count)) as String? {
+            // Filter by creation date: created:YYYY-MM-DD (or created:today)
+            let iso: String
+            if day == "today" {
+                let comps = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+                iso = String(format: "%04d-%02d-%02d", comps.year ?? 1970, comps.month ?? 1, comps.day ?? 1)
+            } else {
+                iso = String(day)
+            }
+            for note in notes where Self.isoDay(note.createdAt) == iso {
+                results.append((noteEntry(note), 0))
+            }
         } else {
             let key = NoteSource.foldKey(trimmed)
             for note in notes {
@@ -98,6 +110,11 @@ public enum PaletteEngine {
             }
             .prefix(resultLimit)
             .map(\.entry)
+    }
+
+    static func isoDay(_ date: Date) -> String {
+        let comps = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", comps.year ?? 1970, comps.month ?? 1, comps.day ?? 1)
     }
 
     private static func noteEntry(_ note: GraphNote) -> PaletteEntry {
