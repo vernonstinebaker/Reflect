@@ -80,8 +80,16 @@ struct MobileRootView: View {
                     if let note = appState.store.notes.filter({ !$0.isTemplate && !$0.isDaily }).randomElement() {
                         linkPushPath = note.path
                     }
+                case .askNotes:
+                    appState.showChat = true
                 }
             }
+        }
+        .sheet(isPresented: Binding(
+            get: { appState.showChat },
+            set: { appState.showChat = $0 }
+        )) {
+            ChatView()
         }
         .onAppear {
             appState.openToday()

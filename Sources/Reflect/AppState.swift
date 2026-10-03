@@ -244,6 +244,8 @@ public final class AppState {
                     selectedPath = pick.path
                     viewMode = .notes
                 }
+            case .askNotes:
+                showChat = true
             }
         }
     }

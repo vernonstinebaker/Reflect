@@ -124,7 +124,11 @@ struct ChatView: View {
                 composer(chat)
             }
         }
+        #if os(macOS)
         .frame(width: 620, height: 520)
+        #else
+        .presentationDetents([.large])
+        #endif
         .background(Theme.surface)
         .task {
             if chat == nil {
