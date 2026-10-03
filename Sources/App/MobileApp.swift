@@ -93,6 +93,26 @@ struct MobileRootView: View {
         }
         .onAppear {
             appState.openToday()
+            embeddingsCheck()
+        }
+    }
+
+    /// -uitest-embeddings-check: verify on-device embeddings on this device
+    /// and print the result to stdout (visible via `simctl launch --console`).
+    private func embeddingsCheck() {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-embeddings-check") else { return }
+        let provider = AppleNLEmbeddingProvider()
+        Task {
+            do {
+                let a = try await provider.embed(text: "rain weather note")
+                let b = try await provider.embed(text: "rain weather memo")
+                let c = try await provider.embed(text: "quarterly budget spreadsheet")
+                let close = zip(a, b).reduce(0.0) { $0 + Double($1.0 * $1.1) }
+                let far = zip(a, c).reduce(0.0) { $0 + Double($1.0 * $1.1) }
+                print("EMBEDDINGS-CHECK dim=\(provider.dimension) nl=\(provider.usesNaturalLanguage) sim(rain,rain)=\(close) sim(rain,budget)=\(far)")
+            } catch {
+                print("EMBEDDINGS-CHECK FAILED: \(error)")
+            }
         }
     }
 
@@ -206,11 +226,12 @@ struct GraphTabView: View {
 struct MobileSettingsView: View {
     @Environment(AppState.self) private var appState
     @AppStorage("appearance") private var appearance = "system"
-    @AppStorage("gitName") private var gitName = ""
-    @AppStorage("gitEmail") private var gitEmail = ""
-    @AppStorage("gitRemote") private var gitRemote = ""
     @State private var providerConfig = AIProviderConfig()
     @State private var configStore = AIProviderConfigStore()
+    @State private var modelIDs: [String] = []
+    @State private var modelFetchNote: String?
+    @State private var exportURL: URL?
+    @State private var exportNote: String?
 
     var body: some View {
         Form {
@@ -230,15 +251,7 @@ struct MobileSettingsView: View {
                     Text("Dark").tag("dark")
                 }
             }
-            Section {
-                TextField("Your name", text: $gitName)
-                TextField("you@example.com", text: $gitEmail)
-                TextField("git remote URL (SSH or HTTPS)", text: $gitRemote)
-            } header: {
-                Text("Git Sync")
-            } footer: {
-                Text("Git runs on macOS only — iOS has no git binary. These values are shared with the Mac app; notes reach this device via iCloud or file transfer.")
-            }
+            exportSection
             Section("About") {
                 LabeledContent("Version", value: VersionDisplay.formatted(
                     marketingVersion: GeneratedVersion.isoDate,
@@ -248,8 +261,85 @@ struct MobileSettingsView: View {
         }
         .task {
             providerConfig = configStore.config
+            await loadModels()
         }
         .preferredColorScheme(colorScheme)
+    }
+
+    /// Whole-graph export as a ZIP via the iOS share sheet (Files, AirDrop,
+    /// Mail, …). Git sync is a macOS-only feature by nature, so there is no
+    /// git section here — export is how notes leave this device on demand.
+    @ViewBuilder
+    private var exportSection: some View {
+        Section {
+            if let exportURL {
+                ShareLink(item: ExportFile(url: exportURL),
+                          preview: SharePreview("ReflectGraph.zip")) {
+                    Label("Share ReflectGraph.zip", systemImage: "square.and.arrow.up")
+                }
+            } else if exportNote != nil {
+                ProgressView()
+            } else {
+                Button {
+                    prepareExport()
+                } label: {
+                    Label("Export Notes (ZIP)…", systemImage: "square.and.arrow.up")
+                }
+            }
+            if let note = exportNote {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Export")
+        } footer: {
+            Text("Zip of every markdown note, ready for Files, AirDrop, or your Mac.")
+        }
+    }
+
+    private func prepareExport() {
+        do {
+            exportNote = "Preparing…"
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ReflectGraph-\(Self.dateStamp()).zip")
+            try ExportService.exportZip(store: appState.store, to: url)
+            exportURL = url
+            exportNote = nil
+        } catch {
+            exportURL = nil
+            exportNote = "Export failed: \(error.localizedDescription)"
+        }
+    }
+
+    private static func dateStamp() -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyyMMdd-HHmm"
+        return formatter.string(from: Date())
+    }
+
+    private func loadModels() async {
+        var config = providerConfig.baseURL.isEmpty || providerConfig.apiKey.isEmpty
+            ? configStore.config
+            : providerConfig
+        config = config.sanitized
+        guard !config.baseURL.isEmpty, !config.apiKey.isEmpty else { return }
+        modelFetchNote = "Loading models…"
+        do {
+            let ids = try await AIModelList.fetchModelIDs(
+                baseURL: config.baseURL.hasSuffix("/v1")
+                    ? URL(string: String(config.baseURL.dropLast(3)))!
+                    : URL(string: config.baseURL)!,
+                apiKey: config.apiKey
+            )
+            modelIDs = ids
+            modelFetchNote = ids.isEmpty ? "The provider listed no models." : "\(ids.count) models available"
+            if providerConfig.chatModel.isEmpty, let first = ids.first {
+                providerConfig.chatModel = first
+            }
+        } catch {
+            modelFetchNote = "Could not load models: \(error.localizedDescription)"
+        }
     }
 
     /// Same config store as the macOS AI section (shared UserDefaults keys),
@@ -263,13 +353,29 @@ struct MobileSettingsView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
             SecureField("API key", text: $providerConfig.apiKey)
-            TextField("Chat model", text: $providerConfig.chatModel)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+            if modelIDs.isEmpty {
+                TextField("Chat model", text: $providerConfig.chatModel)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            } else {
+                Picker("Chat model", selection: $providerConfig.chatModel) {
+                    let choices = providerConfig.chatModel.isEmpty || modelIDs.contains(providerConfig.chatModel)
+                        ? modelIDs
+                        : [providerConfig.chatModel] + modelIDs
+                    ForEach(choices, id: \.self) { id in
+                        Text(id).tag(id)
+                    }
+                }
+            }
+            if let note = modelFetchNote {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         } header: {
             Text("AI Provider (OpenAI-compatible)")
         } footer: {
-            Text("Used by Ask Your Notes. Model ids look like gpt-4o-mini or llama3:latest.")
+            Text("Used by Ask Your Notes. Models load from your provider's /v1/models; you can also type an id.")
         }
         Section {
             TextField("System prompt (optional)", text: $providerConfig.systemPrompt, axis: .vertical)
@@ -297,6 +403,7 @@ struct MobileSettingsView: View {
             Button("Save AI Settings") {
                 configStore.save(providerConfig.sanitized)
                 providerConfig = providerConfig.sanitized
+                Task { await loadModels() }
             }
         }
     }
@@ -306,6 +413,17 @@ struct MobileSettingsView: View {
         case "light": return .light
         case "dark": return .dark
         default: return nil
+        }
+    }
+}
+
+/// Lets the share sheet hand the exported ZIP to Files, AirDrop, Mail, etc.
+private struct ExportFile: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .zip) { file in
+            SentTransferredFile(file.url)
         }
     }
 }
