@@ -1,5 +1,6 @@
 import SwiftUI
 import Reflect
+import Security
 
 @main
 struct ReflectApp: App {
@@ -147,9 +148,18 @@ struct ContentView: View {
             Thread.sleep(forTimeInterval: 5)
         }
         let line = "ICLOUD-CHECK token=\(token.map { String(describing: $0) } ?? "nil") resolved=\(resolved?.path ?? "nil") attempts=[\(attempts.joined(separator: "; "))] graph=\(GraphLocation.current().path)"
-        print(line)
+        var secResults: [String] = []
+        if let task = SecTaskCreateFromSelf(nil) {
+            for key in ["com.apple.developer.ubiquity-container-identifiers",
+                        "com.apple.developer.icloud-container-identifiers"] {
+                let value = SecTaskCopyValueForEntitlement(task, key as CFString, nil)
+                secResults.append("\(key)=\(value.map { String(describing: $0) } ?? "nil")")
+            }
+        }
+        print(line + " | SEC " + secResults.joined(separator: " "))
         fflush(stdout)
-        try? line.write(to: URL(fileURLWithPath: "/tmp/reflect-icloud-check.txt"),
-                        atomically: true, encoding: .utf8)
+        try? (line + "\nSEC " + secResults.joined(separator: " "))
+            .write(to: URL(fileURLWithPath: "/tmp/reflect-icloud-check.txt"),
+                   atomically: true, encoding: .utf8)
     }
 }
