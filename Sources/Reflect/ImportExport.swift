@@ -29,28 +29,33 @@ public enum ExportService {
         return try encoder.encode(notes)
     }
 
-    /// Markdown ZIP of the graph folder via `/usr/bin/ditto` (zero dependencies).
+    /// Markdown ZIP of the graph folder, written by ZipWriter (pure Swift —
+    /// works on iOS, where there is no ditto to shell out to). The archive
+    /// keeps the graph folder name as the top-level directory; `.git` is
+    /// excluded (device-local history is not part of the notes export).
     public static func exportZip(store: GraphStore, to destination: URL) throws {
-        #if os(macOS)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        process.arguments = [
-            "-c", "-k", "--sequesterRsrc", "--keepParent",
-            store.folder.path,
-            destination.path,
-        ]
-        let errPipe = Pipe()
-        process.standardError = errPipe
-        process.standardOutput = Pipe()
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            let stderr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw ExportServiceError.exportFailed(stderr)
+        let fm = FileManager.default
+        // Standardize: temp paths go through /var → /private/var symlinks,
+        // and the enumerator hands back resolved URLs.
+        let rootPath = store.folder.standardizedFileURL.path
+        let enumerator = fm.enumerator(
+            at: store.folder,
+            includingPropertiesForKeys: [.isDirectoryKey])
+        var files: [(path: String, data: Data)] = []
+        while let item = enumerator?.nextObject() as? URL {
+            let values = try? item.resourceValues(forKeys: [.isDirectoryKey])
+            if values?.isDirectory == true { continue }
+            let itemPath = item.standardizedFileURL.path
+            guard itemPath.hasPrefix(rootPath + "/") else { continue }
+            let relative = String(itemPath.dropFirst(rootPath.count + 1))
+            if relative == ".git" || relative.hasPrefix(".git/") { continue }
+            guard let data = try? Data(contentsOf: item) else { continue }
+            files.append(("ReflectGraph/" + relative, data))
         }
-        #else
-        throw ExportServiceError.exportFailed("ZIP export requires macOS")
-        #endif
+        guard !files.isEmpty else {
+            throw ExportServiceError.exportFailed("The graph folder is empty")
+        }
+        try ZipWriter.write(containing: files, to: destination)
     }
 }
 

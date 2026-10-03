@@ -64,4 +64,12 @@ public struct AppleNLEmbeddingProvider: EmbeddingProvider {
             return vector.map { Float($0) }
         }
     }
+
+    /// True when real NaturalLanguage word vectors are in use (vs the
+    /// deterministic hash fallback). Used by the -uitest-embeddings-check
+    /// launch-arg diagnostic.
+    public var usesNaturalLanguage: Bool {
+        if case .nl = backend { return true }
+        return false
+    }
 }
