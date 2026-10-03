@@ -30,6 +30,7 @@ public enum PaletteCommand: String, CaseIterable, Sendable {
     case settings
     case randomNote = "random"
     case askNotes = "ask-notes"
+    case newFromTemplate = "new-template"
 
     var title: String {
         switch self {
@@ -40,6 +41,7 @@ public enum PaletteCommand: String, CaseIterable, Sendable {
         case .settings: return "Settings"
         case .randomNote: return "Random Note"
         case .askNotes: return "Ask Your Notes"
+        case .newFromTemplate: return "New from Template…"
         }
     }
 

@@ -249,6 +249,8 @@ public final class AppState {
                 }
             case .askNotes:
                 showChat = true
+            case .newFromTemplate:
+                showTemplatePicker = true
             }
         }
     }

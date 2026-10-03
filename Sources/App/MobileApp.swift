@@ -82,8 +82,17 @@ struct MobileRootView: View {
                     }
                 case .askNotes:
                     appState.showChat = true
+                case .newFromTemplate:
+                    appState.showTemplatePicker = true
                 }
             }
+        }
+        .sheet(isPresented: Binding(
+            get: { appState.showTemplatePicker },
+            set: { appState.showTemplatePicker = $0 }
+        )) {
+            TemplatePickerView()
+                .environment(appState)
         }
         .sheet(isPresented: Binding(
             get: { appState.showChat },

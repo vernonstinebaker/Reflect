@@ -196,3 +196,24 @@ struct PaletteChatCommandTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("Palette Template Command")
+@MainActor
+struct PaletteTemplateCommandTests {
+    @Test("new-template command is searchable and opens the template picker")
+    func newFromTemplateCommand() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-templatecmd-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        let entries = PaletteEngine.entries(query: "template", store: store)
+        #expect(entries.contains { $0.kind == .command && $0.target == "cmd.new-template" })
+
+        state.handlePalette(PaletteEntry(
+            id: "c1", kind: .command, title: "New from Template", subtitle: nil, target: "cmd.new-template"))
+        #expect(state.showTemplatePicker)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}
