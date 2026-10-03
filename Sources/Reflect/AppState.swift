@@ -64,6 +64,9 @@ public final class AppState {
         }
     }
     public var searchQuery: String = ""
+    /// Path of a just-created note: the editor opens it in Edit mode, while
+    /// existing notes open in View (preview) mode.
+    public var editOnOpenPath: String?
     public var viewMode: ViewMode = .daily
     public var showSettings = false
     public var showPalette = false
@@ -322,6 +325,7 @@ public final class AppState {
         do {
             let note = try store.createNote(title: trimmed)
             selectedPath = note.path
+            editOnOpenPath = note.path
             viewMode = .notes
             try searchIndex.index(note: note)
         } catch {
@@ -398,6 +402,7 @@ public final class AppState {
         do {
             let note = try store.createNote(title: Self.untitledTitle)
             selectedPath = note.path
+            editOnOpenPath = note.path
             selectedTag = nil
             viewMode = .notes
             try searchIndex.index(note: note)

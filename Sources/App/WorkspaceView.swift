@@ -349,6 +349,13 @@ struct NoteEditorView: View {
         guard let note, loadedNoteID != note.id else { return }
         bodyText = appState.store.body(of: note.path)
         loadedNoteID = note.id
+        // New notes open in Edit; existing notes open in View (preview).
+        if appState.editOnOpenPath == note.path {
+            isPreview = false
+            appState.editOnOpenPath = nil
+        } else {
+            isPreview = true
+        }
     }
 
     private func editorHeader(_ note: GraphNote) -> some View {
