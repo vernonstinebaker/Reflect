@@ -114,7 +114,32 @@ struct MobileRootView: View {
         .onAppear {
             appState.openToday()
             embeddingsCheck()
+            icloudCheck()
         }
+    }
+
+    /// -uitest-icloud-check: print what this device sees for the shared
+    /// iCloud container (stdout, readable via `devicectl ... launch --console`).
+    private func icloudCheck() {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-icloud-check") else { return }
+        let token = FileManager.default.ubiquityIdentityToken
+        var attempts: [String] = []
+        var resolved: URL?
+        for attempt in 1...6 {
+            if let url = FileManager.default.url(forUbiquityContainerIdentifier: nil) {
+                resolved = url
+                attempts.append("try\(attempt):nil-id=OK")
+                break
+            }
+            if let url = FileManager.default.url(forUbiquityContainerIdentifier: ICloudGraph.containerID) {
+                resolved = url
+                attempts.append("try\(attempt):explicit=OK")
+                break
+            }
+            attempts.append("try\(attempt):both nil")
+            Thread.sleep(forTimeInterval: 5)
+        }
+        print("ICLOUD-CHECK token=\(token.map { String(describing: $0) } ?? "nil") resolved=\(resolved?.path ?? "nil") attempts=[\(attempts.joined(separator: "; "))] graph=\(GraphLocation.current().path)")
     }
 
     /// -uitest-embeddings-check: verify on-device embeddings on this device

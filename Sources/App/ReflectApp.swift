@@ -53,6 +53,9 @@ struct ContentView: View {
             ContextSidebarView()
                 .frame(width: 300)
         }
+        .onAppear {
+            icloudCheck()
+        }
         .background(Theme.surfaceApp)
         .sheet(isPresented: Binding(
             get: { appState.showSettings },
@@ -120,5 +123,33 @@ struct ContentView: View {
         case "dark": return .dark
         default: return nil
         }
+    }
+
+    /// -uitest-icloud-check: print what this Mac sees for the shared iCloud
+    /// container and also write it to /tmp/reflect-icloud-check.txt.
+    private func icloudCheck() {
+        guard ProcessInfo.processInfo.arguments.contains("-uitest-icloud-check") else { return }
+        let token = FileManager.default.ubiquityIdentityToken
+        var attempts: [String] = []
+        var resolved: URL?
+        for attempt in 1...6 {
+            if let url = FileManager.default.url(forUbiquityContainerIdentifier: nil) {
+                resolved = url
+                attempts.append("try\(attempt):nil-id=OK \(url.path)")
+                break
+            }
+            if let url = FileManager.default.url(forUbiquityContainerIdentifier: ICloudGraph.containerID) {
+                resolved = url
+                attempts.append("try\(attempt):explicit=OK \(url.path)")
+                break
+            }
+            attempts.append("try\(attempt):both nil")
+            Thread.sleep(forTimeInterval: 5)
+        }
+        let line = "ICLOUD-CHECK token=\(token.map { String(describing: $0) } ?? "nil") resolved=\(resolved?.path ?? "nil") attempts=[\(attempts.joined(separator: "; "))] graph=\(GraphLocation.current().path)"
+        print(line)
+        fflush(stdout)
+        try? line.write(to: URL(fileURLWithPath: "/tmp/reflect-icloud-check.txt"),
+                        atomically: true, encoding: .utf8)
     }
 }
