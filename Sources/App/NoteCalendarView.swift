@@ -15,20 +15,45 @@ struct NoteCalendarView: View {
 
     private var calendar: Calendar { Calendar.current }
 
+    /// Compact in the macOS context pane, Apple-Calendar-scale on iOS.
+    private struct Metrics {
+        let monthTitleSize: CGFloat
+        let chevronSize: CGFloat
+        let chevronHit: CGFloat
+        let weekdaySize: CGFloat
+        let daySize: CGFloat
+        let cellHeight: CGFloat
+        let circleDiameter: CGFloat
+        let chipSize: CGFloat
+
+        static let mac = Metrics(
+            monthTitleSize: 11, chevronSize: 9, chevronHit: 18,
+            weekdaySize: 8, daySize: 10, cellHeight: 26, circleDiameter: 24, chipSize: 10)
+        static let ios = Metrics(
+            monthTitleSize: 17, chevronSize: 14, chevronHit: 34,
+            weekdaySize: 11, daySize: 17, cellHeight: 40, circleDiameter: 34, chipSize: 13)
+    }
+
+    #if os(iOS)
+    private var metrics = Metrics.ios
+    #else
+    private var metrics = Metrics.mac
+    #endif
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(monthTitle)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: metrics.monthTitleSize, weight: .semibold))
                     .foregroundStyle(Theme.text)
                 Spacer()
                 Button {
                     moveMonth(-1)
                 } label: {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: metrics.chevronSize, weight: .semibold))
                         .foregroundStyle(Theme.textMuted)
-                        .frame(width: 18, height: 18)
+                        .frame(width: metrics.chevronHit, height: metrics.chevronHit)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -36,9 +61,9 @@ struct NoteCalendarView: View {
                     moveMonth(1)
                 } label: {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: metrics.chevronSize, weight: .semibold))
                         .foregroundStyle(Theme.textMuted)
-                        .frame(width: 18, height: 18)
+                        .frame(width: metrics.chevronHit, height: metrics.chevronHit)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -53,9 +78,9 @@ struct NoteCalendarView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 9))
+                            .font(.system(size: metrics.chipSize))
                         Text("Notes on \(day)")
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.system(size: metrics.chipSize, weight: .medium))
                         Spacer()
                     }
                     .foregroundStyle(Theme.accentSoftText)
@@ -104,7 +129,7 @@ struct NoteCalendarView: View {
         return HStack(spacing: 0) {
             ForEach(ordered, id: \.self) { symbol in
                 Text(symbol.uppercased())
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: metrics.weekdaySize, weight: .semibold))
                     .foregroundStyle(Theme.textMuted)
                     .frame(maxWidth: .infinity)
             }
@@ -120,7 +145,7 @@ struct NoteCalendarView: View {
                 if let day {
                     dayCell(iso: Self.iso(day), dayNumber: calendar.component(.day, from: day), marked: marked, today: today)
                 } else {
-                    Color.clear.frame(height: 26)
+                    Color.clear.frame(height: metrics.cellHeight)
                 }
             }
         }
@@ -150,11 +175,13 @@ struct NoteCalendarView: View {
             ZStack {
                 if isSelected {
                     Circle().fill(Theme.accent)
+                        .frame(width: metrics.circleDiameter, height: metrics.circleDiameter)
                 } else if hasNotes {
                     Circle().fill(Theme.accentSoft)
+                        .frame(width: metrics.circleDiameter, height: metrics.circleDiameter)
                 }
                 Text("\(dayNumber)")
-                    .font(.system(size: 10, weight: isSelected || hasNotes ? .semibold : .regular))
+                    .font(.system(size: metrics.daySize, weight: isSelected || hasNotes ? .semibold : .regular))
                     .foregroundStyle(
                         isSelected ? Color.white
                         : isToday ? Theme.accentSoftText
@@ -164,10 +191,11 @@ struct NoteCalendarView: View {
                 if isToday && !isSelected && !hasNotes {
                     Circle()
                         .stroke(Theme.accent.opacity(0.6), lineWidth: 1)
-                        .frame(width: 24, height: 24)
+                        .frame(width: metrics.circleDiameter, height: metrics.circleDiameter)
                 }
             }
-            .frame(width: 26, height: 26)
+            .frame(maxWidth: .infinity)
+            .frame(height: metrics.cellHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
