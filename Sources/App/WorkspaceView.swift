@@ -40,7 +40,10 @@ struct DailyView: View {
     @State private var audio = AudioMemoController()
 #endif
     #if os(iOS)
-    @State private var showCalendar = false
+    // Dev/UI-test affordance: launch with -uitest-expand-calendar to start
+    // with the month grid visible.
+    @State private var showCalendar = ProcessInfo.processInfo
+        .arguments.contains("-uitest-expand-calendar")
     #endif
     @FocusState private var editorFocused: Bool
 
