@@ -290,11 +290,6 @@ struct MobilePaletteView: View {
             .listStyle(.plain)
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
         }
         .presentationDetents([.medium, .large])
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Notes, tags, commands")
