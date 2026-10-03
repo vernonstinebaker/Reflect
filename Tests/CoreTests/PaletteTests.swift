@@ -173,3 +173,26 @@ struct AppStatePaletteTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("Palette Chat Command")
+@MainActor
+struct PaletteChatCommandTests {
+    @Test("ask-notes command is searchable and opens the chat")
+    func askNotesCommand() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-chatcmd-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        // Searching the palette by name surfaces the command…
+        let entries = PaletteEngine.entries(query: "ask", store: store)
+        #expect(entries.contains { $0.kind == .command && $0.target == "cmd.ask-notes" })
+
+        // …and executing it opens the chat.
+        state.handlePalette(PaletteEntry(
+            id: "c1", kind: .command, title: "Ask Your Notes", subtitle: nil, target: "cmd.ask-notes"))
+        #expect(state.showChat)
+        try? FileManager.default.removeItem(at: dir)
+    }
+}
