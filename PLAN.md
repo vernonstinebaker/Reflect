@@ -766,6 +766,38 @@ Documents/ReflectGraph only).
    explaining git runs on macOS only (iOS has no git binary); values are shared UserDefaults.
 **Status**: ✅ (this commit)
 
+### Phase 45 — Shared iCloud container (real two-way sync)
+**Goal**: Notes flow automatically both ways between Mac and iPhone. Before this phase only the
+Mac synced (its graph lived in the user's iCloud Drive folder); the iPhone read a sandbox copy
+that never touched iCloud — the copies had already diverged (phone's daily-note edits, Mac's
+untitled.md).
+**Root cause found during bring-up**: `FileManager.url(forUbiquityContainerIdentifier:)` reads
+the LEGACY entitlement key (`com.apple.developer.ubiquity-container-identifiers`), but codesign
+translates that key into the modern `com.apple.developer.icloud-container-identifiers` at
+signing — invisible to the legacy API, which returned nil instantly and silently. Diagnosed via
+a SecTask probe of the running process. Fix: the entitlements file declares BOTH keys. Also
+noted: `xcodebuild -allowProvisioningUpdates` cannot register NEW containers on App IDs — that
+needs one interactive build in Xcode (IDE registers them).
+**Implementation** (TDD — 5 `ICloudGraph` tests):
+- `Support/Reflect.entitlements` (dual-key, container `iCloud.plus.agility.Reflect`) on both app
+  targets; automatic signing + team.
+- `GraphLocation.current()` resolution order: explicit custom folder → iCloud container → legacy
+  saved path → local Documents.
+- `ICloudGraph.reconcile(sources:into:)`: union merge, newest-wins per file, `.git` excluded,
+  idempotent; `prepareDefaultGraph` runs once per device (defaults flag) so post-migration
+  deletions propagate instead of being resurrected.
+- Diagnostics: `-uitest-icloud-check` (token/container/resolved path + SecTask entitlement view,
+  retry loop) on both platforms.
+**Verification**: Mac migrated — container
+`~/Library/Mobile Documents/iCloud~plus~agility~Reflect/ReflectGraph` holds the full merged
+graph (5 notes, 4 dailies, audio memos, index); reconciled flag set; app running on the
+container graph. iPhone build installed (dual-key); its reconcile runs on first launch after
+unlock, after which iCloud syncs both ways. Legacy folders retained as backups.
+**Known limitation**: ordinary note writes don't use NSFileCoordinator yet (last-writer-wins per
+file; single user, small files). Batch operations use plain FS APIs. Full coordination is a
+future refinement.
+**Status**: ✅ Mac verified live in container; phone reconcile pending first unlock-launch.
+
 ---
 
 ## Progress Tracker
@@ -808,6 +840,7 @@ Documents/ReflectGraph only).
 | 42 — Day filter semantics + created date | ✅ | 277 total | (this commit) |
 | 43 — Version display: Date (commit) | ✅ | 281 total | (this commit) |
 | 44 — iOS parity round | ✅ | 283 total | (this commit) |
+| 45 — Shared iCloud container (two-way sync) | ✅ | 299 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 
