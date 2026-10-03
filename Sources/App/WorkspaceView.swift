@@ -19,6 +19,16 @@ struct WorkspaceView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.surface)
+        // Preview wiki links navigate in-window: reflect:// URLs route through
+        // the deep-link handler (same path as the BACKLINKS panel) instead of
+        // LaunchServices opening a second window.
+        .environment(\.openURL, OpenURLAction { url in
+            if url.scheme == "reflect", let link = DeepLinkRouter.parse(url) {
+                appState.handleDeepLink(link)
+                return .handled
+            }
+            return .systemAction
+        })
     }
 }
 
@@ -177,6 +187,10 @@ struct NoteEditorView: View {
                                 .padding(.horizontal, 24)
                                 .padding(.vertical, 20)
                         }
+                        // Identifier gives UI tests a bounded subtree: whole-
+                        // tree queries are too slow once linked Texts exist
+                        // (SwiftUI resolves the a11y link rotor per text).
+                        .accessibilityIdentifier("previewContainer")
                     } else {
                         editorStack
                     }

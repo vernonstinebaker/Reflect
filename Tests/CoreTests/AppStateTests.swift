@@ -191,34 +191,6 @@ struct AppStateLinkTests {
     }
 }
 
-@Suite("AppState DayFilter")
-@MainActor
-struct AppStateDayFilterTests {
-    @Test("day filter shows the daily note and notes referencing that date")
-    func dayFilter() throws {
-        let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("reflect-dayfilter-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let store = try GraphStore(folder: dir)
-        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
-
-        var day = DateComponents()
-        day.year = 2026; day.month = 10; day.day = 1
-        let date = Calendar.current.date(from: day)!
-        _ = try store.ensureDaily(date: date)
-        try store.createNote(title: "Standup Prep", body: "tasks for [[2026-10-01]]")
-        try store.createNote(title: "Unrelated", body: "nothing here")
-
-        state.selectedDayFilter = "2026-10-01"
-        let paths = Set(state.filteredNotes.map(\.path))
-        #expect(paths == ["daily/2026-10-01.md", "notes/standup-prep.md"])
-
-        state.selectedDayFilter = nil
-        #expect(state.filteredNotes.count == 3)
-        try? FileManager.default.removeItem(at: dir)
-    }
-}
-
 @Suite("AppStateNavigationTests")
 @MainActor
 struct AppStateNavigationTests {
@@ -266,3 +238,61 @@ struct AppStateNavigationTests {
     }
 }
 
+
+@Suite("AppState DayFilter")
+@MainActor
+struct AppStateDayFilterTests {
+    // Use a fixed past date — not "today" — so freshly written fixture files
+    // (whose creation/modification dates are now) can't match by accident.
+    private static let day = "2026-05-15"
+
+    @Test("day filter shows the daily note, date references, and notes created that day")
+    func dayFilter() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-dayfilter-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 5; comps.day = 15
+        let date = Calendar.current.date(from: comps)!
+        _ = try store.ensureDaily(date: date)
+        try store.createNote(title: "Standalone", body: "- [ ] task for [[2026-05-15]]")
+        try store.createNote(title: "Unrelated", body: "nothing to see")
+
+        state.selectedDayFilter = Self.day
+        let paths = Set(state.filteredNotes.map(\.path))
+        #expect(paths == ["daily/2026-05-15.md", "notes/standalone.md"])
+
+        state.selectedDayFilter = nil
+        #expect(state.filteredNotes.count == 3)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test("day filter matches notes by backdated file creation date")
+    func dayFilterByCreatedAt() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-dayfilter-created-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        let note = try store.createNote(title: "Aged", body: "old content")
+        var comps = DateComponents()
+        comps.year = 2026; comps.month = 5; comps.day = 15
+        let created = Calendar.current.date(from: comps)!
+        try FileManager.default.setAttributes(
+            [.creationDate: created],
+            ofItemAtPath: store.folder.appendingPathComponent(note.path).path)
+        try store.reload()
+
+        state.selectedDayFilter = Self.day
+        // Setting the filter opens that day's daily note (didSet), creating it.
+        let paths = Set(state.filteredNotes.map(\.path))
+        #expect(paths == ["daily/2026-05-15.md", "notes/aged.md"])
+
+        state.selectedDayFilter = nil
+        try? FileManager.default.removeItem(at: dir)
+    }
+}
