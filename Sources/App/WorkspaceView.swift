@@ -44,23 +44,49 @@ struct DailyView: View {
     #endif
     @FocusState private var editorFocused: Bool
 
+    #if os(iOS)
+    private var calendarToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { showCalendar.toggle() }
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "calendar")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.accentSoftText)
+                Text("Calendar")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Theme.text)
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.textMuted)
+                    .rotationEffect(.degrees(showCalendar ? 180 : 0))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    #endif
+
     var body: some View {
         VStack(spacing: 0) {
-            dailyHeader
-            Divider()
             #if os(iOS)
             // The right-hand context sidebar has no iOS equivalent — offer
-            // the month calendar here, collapsed by default.
-            DisclosureGroup("Calendar", isExpanded: $showCalendar) {
+            // the month calendar above the date navigation, as a full-width
+            // toggle row (not a nested disclosure).
+            calendarToggle
+            if showCalendar {
+                Divider()
                 NoteCalendarView()
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
             }
-            .font(.system(size: 13, weight: .medium))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
             Divider()
             #endif
+            dailyHeader
+            Divider()
             if appState.selectedNote != nil {
                 TextEditor(text: $bodyText)
                     .focused($editorFocused)
