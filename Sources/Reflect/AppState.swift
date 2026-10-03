@@ -15,14 +15,29 @@ public enum GraphLocation {
     /// test-seeded graph instead of the user's real one.
     public static let uiTestArgument = "-uitest-temp-graph"
 
-    public static func current() -> URL {
+    /// Resolution order: explicit non-legacy user choice → the shared iCloud
+    /// container when available → the legacy saved path → local Documents.
+    public static func current(
+        defaults: UserDefaults = .standard,
+        containerProvider: (String?) -> URL? = { FileManager.default.url(forUbiquityContainerIdentifier: $0) }
+    ) -> URL {
         if ProcessInfo.processInfo.arguments.contains(uiTestArgument) {
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             let dir = support.appendingPathComponent("ReflectGraph-UITest", isDirectory: true)
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             return dir
         }
-        if let saved = UserDefaults.standard.string(forKey: defaultsKey) {
+        let saved = defaults.string(forKey: defaultsKey)
+        let savedIsCustom = saved != nil && !ICloudGraph.isLegacyDefault(saved!)
+        if let saved, savedIsCustom {
+            return URL(fileURLWithPath: saved)
+        }
+        if let container = containerProvider(ICloudGraph.containerID) {
+            let graph = ICloudGraph.graphURL(in: container)
+            try? FileManager.default.createDirectory(at: graph, withIntermediateDirectories: true)
+            return graph
+        }
+        if let saved {
             return URL(fileURLWithPath: saved)
         }
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -93,6 +108,23 @@ public final class AppState {
     }
 
     public convenience init() {
+        // One-time per device: union the pre-container graphs (Mac's iCloud
+        // Drive folder, iPhone's sandbox copy) into the shared container
+        // before the store opens, so the merged graph is what loads.
+        let saved = UserDefaults.standard.string(forKey: GraphLocation.defaultsKey)
+        var sources = [
+            FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("ReflectGraph", isDirectory: true),
+            FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph", isDirectory: true),
+        ]
+        if let saved, ICloudGraph.isLegacyDefault(saved) {
+            sources.append(URL(fileURLWithPath: saved))
+        }
+        ICloudGraph.prepareDefaultGraph(
+            defaults: .standard,
+            container: ICloudGraph.containerURL(),
+            sources: sources)
         let folder = GraphLocation.current()
         self.init(resolving: folder)
     }
