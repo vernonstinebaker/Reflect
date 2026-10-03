@@ -110,6 +110,13 @@
                 "ReflectApp/compile-sources",
                 "ReflectMobile/compile-sources"
               ]
+            },
+            {
+              "path": "GeneratedVersion.swift",
+              "target-membership": [
+                "ReflectApp/compile-sources",
+                "ReflectMobile/compile-sources"
+              ]
             }
           ]
         },
@@ -266,6 +273,13 @@
             },
             {
               "path": "ULID.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources"
+              ]
+            },
+            {
+              "path": "VersionDisplay.swift",
               "target-membership": [
                 "Reflect/compile-sources",
                 "ReflectiOS/compile-sources"

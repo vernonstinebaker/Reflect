@@ -490,7 +490,7 @@ struct SettingsView: View {
                 Text("Local-first, Markdown-based note-taking")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.textSecondary)
-                Text("Version 1.0")
+                Text("Version: \(versionLine)")
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textMuted)
             }
@@ -498,6 +498,13 @@ struct SettingsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Theme.radius).fill(Theme.surfaceSunken))
         }
+    }
+
+    /// "Date (commit)", date worded per the region setting.
+    private var versionLine: String {
+        VersionDisplay.formatted(
+            marketingVersion: GeneratedVersion.isoDate,
+            commit: GeneratedVersion.commit)
     }
 
     private func chooseGraphFolder() {

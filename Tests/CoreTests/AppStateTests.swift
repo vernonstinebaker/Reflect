@@ -296,3 +296,49 @@ struct AppStateDayFilterTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("AppState FutureDayFilter")
+@MainActor
+struct AppStateFutureDayFilterTests {
+    @Test("selecting a future day filters but does not create a daily note")
+    func futureDayNotCreated() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-futureday-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        state.selectedDayFilter = "2099-01-01"
+
+        // No daily note may be created for a future date; navigation must
+        // not jump into an empty future note.
+        #expect(!store.notes.contains { $0.isDaily })
+        #expect(state.selectedPath == nil)
+
+        state.selectedDayFilter = nil
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test("selecting today still opens the daily note")
+    func todayStillOpens() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-todayfilter-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let store = try GraphStore(folder: dir)
+        let state = AppState(store: store, searchIndex: SearchIndex(directory: dir))
+
+        let today = Self.isoDay(Calendar.current.startOfDay(for: Date()))
+        state.selectedDayFilter = today
+
+        #expect(store.notes.contains { $0.isDaily })
+        #expect(state.selectedPath == "daily/\(today).md")
+
+        state.selectedDayFilter = nil
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    private static func isoDay(_ date: Date) -> String {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", c.year ?? 1970, c.month ?? 1, c.day ?? 1)
+    }
+}
