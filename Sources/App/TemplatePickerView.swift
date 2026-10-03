@@ -32,7 +32,11 @@ struct TemplatePickerView: View {
                 }
             }
         }
+        #if os(macOS)
         .frame(width: 420, height: 320)
+        #else
+        .presentationDetents([.medium, .large])
+        #endif
         .background(Theme.surface)
     }
 
