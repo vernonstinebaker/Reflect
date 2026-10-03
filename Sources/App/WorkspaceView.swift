@@ -39,12 +39,28 @@ struct DailyView: View {
 #if os(macOS)
     @State private var audio = AudioMemoController()
 #endif
+    #if os(iOS)
+    @State private var showCalendar = false
+    #endif
     @FocusState private var editorFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             dailyHeader
             Divider()
+            #if os(iOS)
+            // The right-hand context sidebar has no iOS equivalent — offer
+            // the month calendar here, collapsed by default.
+            DisclosureGroup("Calendar", isExpanded: $showCalendar) {
+                NoteCalendarView()
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+            }
+            .font(.system(size: 13, weight: .medium))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            Divider()
+            #endif
             if appState.selectedNote != nil {
                 TextEditor(text: $bodyText)
                     .focused($editorFocused)

@@ -171,7 +171,9 @@ struct NoteCalendarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!hasNotes && !isToday)
+        // Empty days and future days are not navigable — future days must
+        // not spawn empty daily notes.
+        .disabled(!hasNotes && !isToday || iso > today)
     }
 
     private static func iso(_ date: Date) -> String {

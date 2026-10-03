@@ -47,8 +47,11 @@ public final class AppState {
     /// plus any note referencing it (links, scheduled tasks).
     public var selectedDayFilter: String? {
         didSet {
-            if selectedDayFilter != nil {
-                openDaily(date: selectedDayFilterDate ?? Date())
+            // Future days only filter the list — they must not create or
+            // open an empty daily note.
+            if let day = selectedDayFilter, let date = selectedDayFilterDate,
+               date <= Calendar.current.startOfDay(for: Date()) {
+                openDaily(date: date)
             }
         }
     }

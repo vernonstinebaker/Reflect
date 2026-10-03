@@ -5,3 +5,4 @@ DerivedData/
 !Reflect.xcodeproj/project.xcworkspace/
 json
 .DS_Store
+Sources/App/GeneratedVersion.swift

@@ -726,6 +726,46 @@ iCloud as file-level backup/mirror. iOS app uses its own local graph (iCloud gra
 future scope). testSidebarRowOpensNote synthetic-tap limitation unchanged (see Phase 39).
 **Status**: ✅ Validated (this commit).
 
+### Phase 43 — Version display: Date (commit)
+**Goal**: Replace the hardcoded "Version 1.0" with `Version: <date> (<commit>)`, the date
+worded per the viewer's region settings.
+**Tests first**: `VersionDisplay` suite — en_US "October 3, 2026 (71e5174)", de_DE
+"3. Oktober 2026 (71e5174)", ja_JP "2026年10月3日 (71e5174)"; the rendered calendar date is
+time-zone-stable (built anywhere, displayed anywhere — only wording localizes); unparseable
+version falls back to the raw string; empty commit omits the parentheses. 283 tests total.
+**Deliverables**: `VersionDisplay` (core, locale-driven formatting); `scripts/generate-version.sh`
+regenerates `Sources/App/GeneratedVersion.swift` from git HEAD (file is .gitignored — regenerate
+before any build); both Settings screens read it (macOS ABOUT, iOS About). Root cause of the old
+"1.0": both Settings UIs hardcoded it.
+**Status**: ✅ (this commit)
+
+### Phase 44 — iOS parity round (user-reported gaps)
+**Goal**: Close the four gaps reported after the first iPhone sync, plus make the iPhone a
+mirror of the Mac graph.
+**Data reconcile**: iPhone's local graph (4 leftover test dailies + 2 test notes) dumped to
+`~/Reflect-iphone-backup-20261003-175335`, then the app was reinstalled (clean container) and the
+Mac's iCloud graph (authoritative) pushed into Documents/ReflectGraph via devicectl. The app
+reindexes on launch, so pushed notes are searchable immediately. NOTE: this is a copy, not live
+sync — iOS iCloud graph sync is still future scope (the iOS app reads its sandbox
+Documents/ReflectGraph only).
+**Fixes** (TDD where testable):
+1. Calendar: iOS Daily tab gains a collapsed Calendar section (the macOS right-hand context
+   sidebar has no iOS equivalent).
+2. Wiki links in the preview now navigate on iOS: MobileRootView overrides the openURL
+   environment (reflect:// → handleDeepLink) and every tab stack registers a
+   `navigationDestination(item:)` push for the resolved path. Root cause: WorkspaceView (which
+   carries the macOS OpenURLAction override) is not part of the iOS target, and nothing else
+   handled reflect:// — taps did nothing.
+3. Future days: selecting a future date in the calendar only filters the list; it must not
+   create or open an empty daily note. AppState guards the didSet (`date <= today`), calendar
+   cells for future days are disabled. Tests: `AppState FutureDayFilter` (2 tests).
+4. Palette: the magnifying-glass toolbar button on every tab opens a search sheet (notes, tags,
+   commands — same PaletteEngine as macOS). Commands navigate tabs; New Note creates and pushes.
+5. Git sync on iOS: the git Settings section was macOS-only (SettingsView.swift is not in the
+   iOS target). MobileSettingsView now shows the same name/email/remote fields with a footer
+   explaining git runs on macOS only (iOS has no git binary); values are shared UserDefaults.
+**Status**: ✅ (this commit)
+
 ---
 
 ## Progress Tracker
@@ -766,6 +806,8 @@ future scope). testSidebarRowOpensNote synthetic-tap limitation unchanged (see P
 | 40 — In-window wiki-link navigation | ✅ | 277 total | (this commit) |
 | 41 — Sync validation (git + iCloud) | ✅ | — | 042b588 |
 | 42 — Day filter semantics + created date | ✅ | 277 total | (this commit) |
+| 43 — Version display: Date (commit) | ✅ | 281 total | (this commit) |
+| 44 — iOS parity round | ✅ | 283 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 
