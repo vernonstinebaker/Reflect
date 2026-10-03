@@ -91,6 +91,17 @@ struct MobileRootView: View {
         )) {
             ChatView()
         }
+        .alert(
+            "Something went wrong",
+            isPresented: Binding(
+                get: { appState.errorMessage != nil },
+                set: { if !$0 { appState.errorMessage = nil } }
+            )
+        ) {
+            Button("OK") { appState.errorMessage = nil }
+        } message: {
+            Text(appState.errorMessage ?? "")
+        }
         .onAppear {
             appState.openToday()
             embeddingsCheck()

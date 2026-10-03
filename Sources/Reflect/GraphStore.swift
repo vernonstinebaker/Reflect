@@ -305,18 +305,29 @@ public final class GraphStore {
         return note
     }
 
+    /// macOS moves the file to the user's Trash; iOS has no user-visible
+    /// Trash — `trashItem` there either fails or parks the file where it
+    /// resurfaces on the next launch — so the file is removed outright and
+    /// nil is returned.
     @discardableResult
-    public func deleteNote(path: String) throws -> URL {
+    public func deleteNote(path: String) throws -> URL? {
         guard note(path: path) != nil else {
             throw GraphStoreError.noteNotFound(path: path)
         }
+        let fileURL = url(for: path)
+        #if os(macOS)
         var trashed: NSURL?
-        try FileManager.default.trashItem(at: url(for: path), resultingItemURL: &trashed)
+        try FileManager.default.trashItem(at: fileURL, resultingItemURL: &trashed)
         notes.removeAll { $0.path == path }
         if let nsURL = trashed {
             return nsURL as URL
         }
         throw GraphStoreError.writeFailed("trash failed for \(path)")
+        #else
+        try FileManager.default.removeItem(at: fileURL)
+        notes.removeAll { $0.path == path }
+        return nil
+        #endif
     }
 
     public func resolve(title: String) -> GraphNote? {
