@@ -57,10 +57,11 @@ struct DailyView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(Theme.text)
                 Spacer()
-                Image(systemName: "chevron.down")
+                // Convention: right = collapsed, down = expanded.
+                Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.textMuted)
-                    .rotationEffect(.degrees(showCalendar ? 180 : 0))
+                    .rotationEffect(.degrees(showCalendar ? 90 : 0))
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
