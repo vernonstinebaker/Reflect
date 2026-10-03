@@ -175,7 +175,7 @@ struct GraphStoreTests {
         let folder = makeFolder()
         let store = try GraphStore(folder: folder)
         let note = try store.createNote(title: "Doomed")
-        let trashedURL = try store.deleteNote(path: note.path)
+        let trashedURL = try #require(try store.deleteNote(path: note.path))
         let doomedURL = store.folder.appendingPathComponent("notes/doomed.md")
         #expect(store.note(path: note.path) == nil)
         #expect(!FileManager.default.fileExists(atPath: doomedURL.path))
