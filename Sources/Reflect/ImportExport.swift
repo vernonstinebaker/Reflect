@@ -120,20 +120,7 @@ public enum ImportService {
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: staging) }
 
-        #if os(macOS)
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        process.arguments = ["-x", "-k", zip.path, staging.path]
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else {
-            throw ExportServiceError.exportFailed("ditto extraction failed")
-        }
-        #else
-        throw ExportServiceError.exportFailed("ZIP import requires macOS")
-        #endif
+        try ZipReader.extract(archive: zip, into: staging)
 
         // The archive may contain the graph folder itself or its contents.
         let entries = (try? FileManager.default.contentsOfDirectory(

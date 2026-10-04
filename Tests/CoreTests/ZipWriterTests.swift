@@ -68,3 +68,101 @@ struct ZipWriterTests {
         try? FileManager.default.removeItem(at: dir)
     }
 }
+
+@Suite("ZipReader")
+struct ZipReaderTests {
+    private func makeStaging() throws -> URL {
+        let staging = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zipread-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        return staging
+    }
+
+    @Test("extracts a stored archive written by ZipWriter")
+    func storedArchive() throws {
+        let zip = FileManager.default.temporaryDirectory
+            .appendingPathComponent("stored-\(UUID().uuidString).zip")
+        try ZipWriter.write(containing: [
+            ("ReflectGraph/notes/a.md", Data("# A\n".utf8)),
+            ("ReflectGraph/daily/2026-10-04.md", Data("daily".utf8)),
+        ], to: zip)
+        let staging = try makeStaging()
+        let count = try ZipReader.extract(archive: zip, into: staging)
+        #expect(count == 2)
+        #expect(try String(contentsOf: staging.appendingPathComponent("ReflectGraph/notes/a.md"),
+                           encoding: .utf8) == "# A\n")
+        try? FileManager.default.removeItem(at: zip)
+        try? FileManager.default.removeItem(at: staging)
+    }
+
+    @Test("extracts a deflate archive produced by ditto")
+    func deflateArchive() throws {
+        let source = try makeStaging()
+        try FileManager.default.createDirectory(
+            at: source.appendingPathComponent("Graph/notes"), withIntermediateDirectories: true)
+        let body = String(repeating: "compressible text line\n", count: 40)
+        try body.write(to: source.appendingPathComponent("Graph/notes/big.md"),
+                       atomically: true, encoding: .utf8)
+        let zip = FileManager.default.temporaryDirectory
+            .appendingPathComponent("deflate-\(UUID().uuidString).zip")
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+        process.arguments = ["-c", "-k", source.appendingPathComponent("Graph").path, zip.path]
+        try process.run()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 0)
+
+        // ditto places the folder's CONTENTS at the archive root; AppleDouble
+        // metadata entries are skipped.
+        let staging = try makeStaging()
+        let count = try ZipReader.extract(archive: zip, into: staging)
+        #expect(count == 1)
+        let extracted = try String(contentsOf: staging.appendingPathComponent("notes/big.md"),
+                                   encoding: .utf8)
+        #expect(extracted == body)
+        try? FileManager.default.removeItem(at: zip)
+        try? FileManager.default.removeItem(at: staging)
+        try? FileManager.default.removeItem(at: source)
+    }
+
+    @Test("rejects path-traversal entry names")
+    func traversalRejected() throws {
+        let zip = FileManager.default.temporaryDirectory
+            .appendingPathComponent("evil-\(UUID().uuidString).zip")
+        try ZipWriter.write(containing: [
+            ("../evil.txt", Data("pwned".utf8)),
+            ("ok.md", Data("fine".utf8)),
+        ], to: zip)
+        let staging = try makeStaging()
+        #expect(throws: (any Error).self) {
+            _ = try ZipReader.extract(archive: zip, into: staging)
+        }
+        #expect(!FileManager.default.fileExists(
+            atPath: staging.deletingLastPathComponent().appendingPathComponent("evil.txt").path))
+        try? FileManager.default.removeItem(at: zip)
+        try? FileManager.default.removeItem(at: staging)
+    }
+
+    @Test("importZip round-trips a whole graph without ditto")
+    @MainActor
+    func importRoundTrip() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zipimp-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let source = try GraphStore(folder: dir)
+        _ = try source.createNote(title: "Restore Me", body: "precious content\n")
+
+        let zip = dir.appendingPathComponent("backup.zip")
+        try ExportService.exportZip(store: source, to: zip)
+
+        let destDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("zipimp2-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: destDir, withIntermediateDirectories: true)
+        let dest = try GraphStore(folder: destDir)
+        let report = try ImportService.importZip(at: zip, into: dest)
+        #expect(report.imported == 1)
+        #expect(dest.resolve(title: "Restore Me") != nil)
+        try? FileManager.default.removeItem(at: dir)
+        try? FileManager.default.removeItem(at: destDir)
+    }
+}

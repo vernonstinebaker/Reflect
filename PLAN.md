@@ -846,6 +846,22 @@ against 4 readers, zero torn observations); 5/5 iOS UI tests green on the rework
 layer; both apps build clean.
 **Status**: OK (this commit)
 
+### Phase 48 — Backup import on iOS + release tooling
+**Goal**: Close the last round-trip gap (restore a backup on the phone) and codify the manual
+deploy dance.
+**Import on iOS** (TDD — 4 new ZipReader tests, 309 total):
+- ZipReader: pure-Swift ZIP archive reader (EOCD/central-directory parsing; STORED and
+  DEFLATE via Compression; path-traversal rejection; AppleDouble junk skipped). Counterpart to
+  ZipWriter, so import no longer depends on /usr/bin/ditto.
+- ImportService.importZip ditto-free — one code path on both platforms (ditto-based
+  extraction removed).
+- Mobile Settings: Backup section gains Import Backup (document picker accepts .zip/.json,
+  security-scoped) — restores a graph backup with id/title dedupe, then reindexes. Export and
+  import now round-trip fully on the phone.
+- Format findings captured by tests: ditto -c -k puts the folder's CONTENTS at the archive root
+  (no parent folder entry) and emits ._ AppleDouble entries.
+**Status**: OK (this commit)
+
 ---
 
 ## Progress Tracker
@@ -891,6 +907,7 @@ layer; both apps build clean.
 | 45 — Shared iCloud container (two-way sync) | ✅ | 299 total | (this commit) |
 | 46 — iOS UI tests + parity close-out | ✅ | 300 total, 5/5 UI | (this commit) |
 | 47 — File coordination + conflict self-healing | ✅ | 305 total | (this commit) |
+| 48 — iOS backup import + release tooling | ✅ | 309 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 
