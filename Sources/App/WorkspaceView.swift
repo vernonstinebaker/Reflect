@@ -1,5 +1,8 @@
 import SwiftUI
 import Reflect
+#if os(iOS)
+import UniformTypeIdentifiers
+#endif
 
 struct WorkspaceView: View {
     @Environment(AppState.self) private var appState
@@ -36,9 +39,7 @@ struct DailyView: View {
     @Environment(AppState.self) private var appState
     @State private var bodyText = ""
     @State private var loadedPath: String?
-#if os(macOS)
     @State private var audio = AudioMemoController()
-#endif
     #if os(iOS)
     // Dev/UI-test affordance: launch with -uitest-expand-calendar to start
     // with the month grid visible.
@@ -179,7 +180,6 @@ struct DailyView: View {
             }
             .buttonStyle(.plain)
 
-            #if os(macOS)
             Button {
                 audio.toggle(appState: appState)
             } label: {
@@ -188,8 +188,8 @@ struct DailyView: View {
                     .foregroundStyle(audio.phase == .recording ? Theme.indigo600 : Theme.textSecondary)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("micButton")
             .help(audio.phase == .recording ? "Stop and transcribe" : "Record a voice memo")
-            #endif
 
             Spacer()
 
@@ -213,6 +213,10 @@ struct NoteEditorView: View {
     @State private var showFind = false
     @State private var findQuery = ""
     @State private var findIndex = 0
+    #if os(iOS)
+    @State private var showContext = false
+    @State private var showAttachmentPicker = false
+    #endif
     @FocusState private var editorFocused: Bool
 
     private var autocompleteQuery: String? {
@@ -263,6 +267,30 @@ struct NoteEditorView: View {
                     }
                     #endif
                 }
+                #if os(iOS)
+                .sheet(isPresented: $showContext) {
+                    NavigationStack {
+                        ScrollView {
+                            ContextSidebarView()
+                        }
+                        .navigationTitle("Context")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { showContext = false }
+                            }
+                        }
+                    }
+                    .presentationDetents([.medium, .large])
+                }
+                .fileImporter(
+                    isPresented: $showAttachmentPicker,
+                    allowedContentTypes: [.data],
+                    allowsMultipleSelection: false
+                ) { result in
+                    importAttachment(result, to: appState.selectedPath)
+                }
+                #endif
                 .onAppear { loadIfNeeded(note) }
                 .onChange(of: appState.selectedPath) {
                     loadIfNeeded(appState.selectedNote)
@@ -375,8 +403,20 @@ struct NoteEditorView: View {
                 isPreview.toggle()
             }
             headerButton("paperclip", help: "Attach a file") {
+                #if os(macOS)
                 attachFile(to: note.path)
+                #else
+                showAttachmentPicker = true
+                #endif
             }
+            #if os(iOS)
+            // No right-hand context pane on iPhone — the sheet carries the
+            // calendar, similar notes, tags, linked notes, and backlinks.
+            headerButton("info.circle", help: "Context") {
+                showContext = true
+            }
+            .accessibilityIdentifier("contextButton")
+            #endif
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
@@ -393,6 +433,7 @@ struct NoteEditorView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(icon)
         .help(help)
     }
 
@@ -415,6 +456,31 @@ struct NoteEditorView: View {
         }
         #endif
     }
+
+    #if os(iOS)
+    /// Document-picker attachment: copies the picked file into assets/ and
+    /// appends the markdown link.
+    private func importAttachment(_ result: Result<[URL], Error>, to path: String?) {
+        guard let path else { return }
+        switch result {
+        case .failure(let error):
+            appState.errorMessage = "Could not attach the file: \(error.localizedDescription)"
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                let (_, insertion) = try AttachmentService.save(
+                    data: data, suggestedName: url.lastPathComponent, store: appState.store)
+                bodyText += "\n\n" + insertion + "\n"
+                appState.saveBody(path: path, body: bodyText)
+            } catch {
+                appState.errorMessage = "Could not attach the file: \(error.localizedDescription)"
+            }
+        }
+    }
+    #endif
 
     private var emptyState: some View {
         VStack(spacing: 12) {

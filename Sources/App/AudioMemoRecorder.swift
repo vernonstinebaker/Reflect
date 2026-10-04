@@ -32,9 +32,32 @@ final class AudioMemoController {
     }
 
     private func beginRecording(appState: AppState) {
+        Task { @MainActor in
+            #if os(iOS)
+            // iOS gates the microphone behind AVAudioSession + a permission
+            // prompt; macOS prompts via the usage description on first use.
+            let session = AVAudioSession.sharedInstance()
+            let granted = await withCheckedContinuation { continuation in
+                session.requestRecordPermission { continuation.resume(returning: $0) }
+            }
+            guard granted else {
+                statusText = "Microphone access is required to record memos."
+                return
+            }
+            do {
+                try session.setCategory(.playAndRecord, mode: .default)
+                try session.setActive(true)
+            } catch {
+                statusText = "Could not activate the microphone: \(error.localizedDescription)"
+                return
+            }
+            #endif
+            beginRecordingNow(appState: appState)
+        }
+    }
+
+    private func beginRecordingNow(appState: AppState) {
         do {
-            // macOS prompts for microphone access via NSMicrophoneUsageDescription
-            // on first use; there is no AVAudioSession on this platform.
             let url = AudioMemo.memoURL(in: appState.store.folder, at: Date())
             let settings: [String: Any] = [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,

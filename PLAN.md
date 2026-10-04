@@ -798,6 +798,32 @@ file; single user, small files). Batch operations use plain FS APIs. Full coordi
 future refinement.
 **Status**: ✅ Mac verified live in container; phone reconcile pending first unlock-launch.
 
+### Phase 46 — iOS UI-test target + remaining parity features
+**Goal**: Close the honest gaps from the parity audit: zero automated iOS UI coverage, no
+backlinks/similar surface on iOS, no external deep links, dead paperclip, no audio memos.
+**46a — iOS UI tests** (the project's first automated iOS UI coverage):
+- New `ReflectMobileUITests` target (bundle.ui-testing, test-host ReflectMobile) + scheme;
+  5 tests, all passing headlessly on the iPhone 18 Pro simulator: tabs + fixture graph,
+  open-existing-note-opens-View (pencil visible), palette search → note, context sheet →
+  BACKLINKS, external reflect:// deep link → note in-app.
+- Project-format lesson: a target's product must be REGISTERED in the files section as
+  `<PRODUCTS>/<name>` with `type: wrapper.cfbundle` — an unregistered product fails project
+  parsing with a misleading "Invalid reference". (Also: `xcodebuild -allowProvisioningUpdates`
+  cannot register iCloud containers; that needs an interactive Xcode build.)
+**46b — Context on iOS**: the editor header gains an info button opening a Context sheet
+(calendar, SIMILAR NOTES, TAGS, LINKED NOTES, BACKLINKS — the shared ContextSidebarView, which
+had simply never been presented on iOS). EventKit section stays opt-in (no permission prompts).
+**46c — Deep links + attachments on iOS**: `reflect://` from Shortcuts/Safari/other apps now
+routes via `.onOpenURL` (note links push the editor; today/capture switch tabs) — scheme declared
+in the new Sources/App/Info-Mobile.plist (also carries calendar/mic/speech usage descriptions).
+The paperclip now works on iOS via the document picker (fileImporter), copying attachments into
+the graph and appending the markdown link — same AttachmentService as macOS.
+**46d — Audio memos on iOS**: AudioMemoRecorder joined the mobile target (AVFoundation-only);
+recording sets up AVAudioSession + microphone permission on iOS; transcription is the shared
+BYOK client.
+**Tests**: 300 unit tests green; 5/5 iOS UI tests green (TEST SUCCEEDED); macOS suite unchanged.
+**Status**: ✅ (this commit)
+
 ---
 
 ## Progress Tracker
@@ -841,6 +867,7 @@ future refinement.
 | 43 — Version display: Date (commit) | ✅ | 281 total | (this commit) |
 | 44 — iOS parity round | ✅ | 283 total | (this commit) |
 | 45 — Shared iCloud container (two-way sync) | ✅ | 299 total | (this commit) |
+| 46 — iOS UI tests + parity close-out | ✅ | 300 total, 5/5 UI | (this commit) |
 
 ## Overall status (Phase 29 complete)
 
