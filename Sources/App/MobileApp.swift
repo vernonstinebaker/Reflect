@@ -38,6 +38,7 @@ struct MobileRootView: View {
                                 } label: {
                                     Image(systemName: "magnifyingglass")
                                 }
+                                .accessibilityIdentifier("searchButton")
                             }
                         }
                 }
@@ -110,6 +111,22 @@ struct MobileRootView: View {
             Button("OK") { appState.errorMessage = nil }
         } message: {
             Text(appState.errorMessage ?? "")
+        }
+        // External reflect:// links (Shortcuts, Safari, other apps) route
+        // through the same handler as in-app links.
+        .onOpenURL { url in
+            guard let link = DeepLinkRouter.parse(url) else { return }
+            appState.handleDeepLink(link)
+            switch link {
+            case .openNote:
+                linkPushPath = appState.selectedPath
+            case .openToday, .appendToDaily:
+                selectedTab = "daily"
+            case .createNote:
+                linkPushPath = appState.selectedPath
+            case .capture:
+                break
+            }
         }
         .onAppear {
             appState.openToday()

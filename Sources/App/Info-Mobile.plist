@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>plus.agility.Reflect</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>reflect</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Reflect shows your calendar events on daily notes.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Reflect shows your calendar events on daily notes.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Reflect records voice memos you choose to record.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Reflect transcribes voice memos you choose to record.</string>
+</dict>
+</plist>
