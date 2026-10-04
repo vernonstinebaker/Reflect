@@ -239,6 +239,12 @@
                 "ReflectiOS/compile-sources",
               ],
             }, {
+              "path": "CoordinatedFile.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources",
+              ],
+            }, {
               "path": "MarkdownParser.swift",
               "target-membership": [
                 "Reflect/compile-sources",

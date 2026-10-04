@@ -409,6 +409,17 @@ public final class AppState {
         try? store.reload(preservingOrder: true)
         let after = store.notes.map { "\($0.path):\($0.modifiedAt.timeIntervalSince1970)" }
         if after != before {
+            // A file changed underneath us — on iCloud graphs, check whether
+            // it was a sync conflict and adopt the newest version if so.
+            var adopted = false
+            for note in store.notes {
+                let url = store.url(for: note.path)
+                guard FileManager.default.isUbiquitousItem(at: url) else { continue }
+                adopted = CoordinatedFile.adoptNewestConflictIfNewer(url) || adopted
+            }
+            if adopted {
+                try? store.reload(preservingOrder: true)
+            }
             reindex()
         }
     }
