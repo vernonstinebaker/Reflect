@@ -33,7 +33,15 @@ echo "==> Stamping version from git HEAD"
 
 if [ "$SKIP_TESTS" -ne 1 ]; then
   echo "==> Unit tests"
-  swift test 2>&1 | grep -E "Test run with" | tail -1
+  TEST_LOG=$(mktemp)
+  if ! swift test > "$TEST_LOG" 2>&1; then
+    echo "ERROR: unit tests failed — last lines:" >&2
+    tail -20 "$TEST_LOG" >&2
+    rm -f "$TEST_LOG"
+    exit 1
+  fi
+  grep -E "Test run with" "$TEST_LOG" | tail -1 || true
+  rm -f "$TEST_LOG"
 fi
 
 echo "==> Building macOS Release"
