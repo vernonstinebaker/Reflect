@@ -99,7 +99,14 @@ public final class GraphStore {
 
     private func loadNote(path: String, url: URL? = nil) throws -> GraphNote? {
         let fileURL = url ?? self.url(for: path)
-        guard let source = try? String(contentsOf: fileURL, encoding: .utf8) else { return nil }
+        guard let source = try? String(contentsOf: fileURL, encoding: .utf8) else {
+            // iCloud placeholder (not yet downloaded): kick off the download;
+            // the note appears on a later reload once materialized.
+            if FileManager.default.isUbiquitousItem(at: fileURL) {
+                try? FileManager.default.startDownloadingUbiquitousItem(at: fileURL)
+            }
+            return nil
+        }
         let split = Frontmatter.split(source)
         let parsed = Frontmatter.parse(split.raw)
         let isDaily = GraphPaths.isDaily(path)

@@ -113,6 +113,7 @@ struct MobileRootView: View {
         }
         .onAppear {
             appState.openToday()
+            appState.startWatching()
             embeddingsCheck()
             icloudCheck()
         }

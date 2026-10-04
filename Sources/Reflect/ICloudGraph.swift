@@ -71,6 +71,29 @@ public enum ICloudGraph {
         }
     }
 
+    /// Kick off downloads for iCloud placeholder files in the graph so notes
+    /// materialize quickly instead of failing reads one by one. No-op for a
+    /// plain local folder (everything is already "current").
+    @discardableResult
+    public static func primeDownloads(in graphFolder: URL) -> Int {
+        let fm = FileManager.default
+        let enumerator = fm.enumerator(
+            at: graphFolder,
+            includingPropertiesForKeys: [.ubiquitousItemDownloadingStatusKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants])
+        var primed = 0
+        while let element = enumerator?.nextObject() as? URL {
+            guard fm.isUbiquitousItem(at: element) else { continue }
+            let status = try? element.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey])
+                .ubiquitousItemDownloadingStatus
+            if status != .current {
+                try? fm.startDownloadingUbiquitousItem(at: element)
+                primed += 1
+            }
+        }
+        return primed
+    }
+
     /// One-time per device: union the pre-container graphs into the iCloud
     /// container, then mark the device reconciled so later deletions (which
     /// iCloud propagates) are never resurrected by a re-reconcile.

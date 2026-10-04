@@ -134,6 +134,7 @@ public final class AppState {
 
     convenience init(resolving folder: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        ICloudGraph.primeDownloads(in: folder)
         if let store = try? GraphStore(folder: folder) {
             self.init(store: store, searchIndex: SearchIndex(directory: folder))
         } else {
@@ -371,6 +372,7 @@ public final class AppState {
     }
 
     private var watcher: GraphWatcher?
+    private var syncPoll: Timer?
 
     public func startWatching() {
         guard watcher == nil else { return }
@@ -381,6 +383,33 @@ public final class AppState {
                 try? self.store.reload(preservingOrder: true)
                 self.reindex()
             }
+        }
+        startSyncPolling()
+    }
+
+    /// Light poll (2s) that syncs iCloud-driven changes into the store: the
+    /// vnode watcher only sees the graph folder's top level, so downloads
+    /// materializing in notes/ or daily/ — and remote edits pushed by other
+    /// devices — would otherwise go unnoticed until relaunch. The comparison
+    /// keeps no-op scans from churning the UI.
+    private func startSyncPolling() {
+        guard syncPoll == nil else { return }
+        let poll = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.syncPollTick()
+            }
+        }
+        RunLoop.main.add(poll, forMode: .common)
+        syncPoll = poll
+    }
+
+    private func syncPollTick() {
+        drainPendingSaves()
+        let before = store.notes.map { "\($0.path):\($0.modifiedAt.timeIntervalSince1970)" }
+        try? store.reload(preservingOrder: true)
+        let after = store.notes.map { "\($0.path):\($0.modifiedAt.timeIntervalSince1970)" }
+        if after != before {
+            reindex()
         }
     }
 
