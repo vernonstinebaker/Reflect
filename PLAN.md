@@ -824,6 +824,28 @@ BYOK client.
 **Tests**: 300 unit tests green; 5/5 iOS UI tests green (TEST SUCCEEDED); macOS suite unchanged.
 **Status**: ✅ (this commit)
 
+### Phase 47 — File coordination (NSFileCoordinator) + conflict self-healing
+**Goal**: Close the concurrency exposure of plain reads/writes on the shared iCloud container:
+torn reads/uploads, and genuine two-device same-file conflicts silently dropping one side.
+**Policy** (per design decision): newest-wins, no prompts — consistent with the reconcile.
+**Implementation** (TDD — 5 CoordinatedFile tests):
+- CoordinatedFile core wrapper: writes and deletes always go through NSFileCoordinator with
+  atomic replacement — which also makes plain reads torn-read-safe (rename semantics show
+  old-or-new, never mixed). Reads stay plain so bulk loads stay fast: the first cut coordinated
+  every read and regressed the 10k-note load test from <2s to 9.7s; the shipped design keeps
+  that test green (305 tests, perf assertion passing).
+- Conflict self-healing: when the 2s poll sees a file change on an iCloud graph, unresolved
+  NSFileVersion conflicts for that graph are checked; a conflict newer than the on-disk file is
+  adopted (its content wins), all conflict versions marked resolved. The both-devices-edit-the-
+  daily-at-once race now converges instead of dropping one side.
+- GraphStore wired: note reads via CoordinatedFile.read (placeholder/download logic unchanged),
+  all note writes via coordinated atomic write (single save() choke point), iOS delete via
+  coordinated remove (macOS keeps Finder-trash).
+**Tests**: 305 unit tests green (incl. concurrent writer/reader stress: 8 writers x 10 writes
+against 4 readers, zero torn observations); 5/5 iOS UI tests green on the reworked storage
+layer; both apps build clean.
+**Status**: OK (this commit)
+
 ---
 
 ## Progress Tracker
@@ -868,6 +890,7 @@ BYOK client.
 | 44 — iOS parity round | ✅ | 283 total | (this commit) |
 | 45 — Shared iCloud container (two-way sync) | ✅ | 299 total | (this commit) |
 | 46 — iOS UI tests + parity close-out | ✅ | 300 total, 5/5 UI | (this commit) |
+| 47 — File coordination + conflict self-healing | ✅ | 305 total | (this commit) |
 
 ## Overall status (Phase 29 complete)
 

@@ -93,13 +93,13 @@ public final class GraphStore {
         notes = fresh + merged
     }
 
-    private func url(for path: String) -> URL {
+    public func url(for path: String) -> URL {
         folder.appendingPathComponent(path)
     }
 
     private func loadNote(path: String, url: URL? = nil) throws -> GraphNote? {
         let fileURL = url ?? self.url(for: path)
-        guard let source = try? String(contentsOf: fileURL, encoding: .utf8) else {
+        guard let source = CoordinatedFile.read(fileURL) else {
             // iCloud placeholder (not yet downloaded): kick off the download;
             // the note appears on a later reload once materialized.
             if FileManager.default.isUbiquitousItem(at: fileURL) {
@@ -331,7 +331,7 @@ public final class GraphStore {
         }
         throw GraphStoreError.writeFailed("trash failed for \(path)")
         #else
-        try FileManager.default.removeItem(at: fileURL)
+        try CoordinatedFile.delete(fileURL)
         notes.removeAll { $0.path == path }
         return nil
         #endif
@@ -397,7 +397,7 @@ public final class GraphStore {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         }
         do {
-            try source.write(to: fileURL, atomically: true, encoding: .utf8)
+            try CoordinatedFile.write(fileURL, data: Data(source.utf8))
         } catch {
             throw GraphStoreError.writeFailed("\(path): \(error.localizedDescription)")
         }
