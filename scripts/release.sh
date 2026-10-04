@@ -68,9 +68,17 @@ IOS_PRODUCTS=$(xcodebuild -scheme ReflectMobile -configuration Release -destinat
 
 if [ "$SKIP_IPHONE" -ne 1 ]; then
   echo "==> Deploying to iPhone ($IPHONE_UDID)"
-  xcrun devicectl device install app --device "$IPHONE_UDID" \
-    "$IOS_PRODUCTS/Reflect.app" | grep -ci error | grep -q '^0$' \
-    && echo "    install clean" || { echo "    INSTALL ERRORS" >&2; exit 1; }
+  INSTALL_LOG=$(mktemp)
+  if xcrun devicectl device install app --device "$IPHONE_UDID" \
+      "$IOS_PRODUCTS/Reflect.app" > "$INSTALL_LOG" 2>&1; then
+    echo "    install clean"
+  else
+    echo "    INSTALL FAILED:" >&2
+    tail -6 "$INSTALL_LOG" >&2
+    rm -f "$INSTALL_LOG"
+    exit 1
+  fi
+  rm -f "$INSTALL_LOG"
   if xcrun devicectl device process launch --device "$IPHONE_UDID" "$BUNDLE_ID" >/dev/null 2>&1; then
     echo "    launched"
   else
