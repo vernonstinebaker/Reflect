@@ -245,6 +245,12 @@
                 "ReflectiOS/compile-sources",
               ],
             }, {
+              "path": "ZipReader.swift",
+              "target-membership": [
+                "Reflect/compile-sources",
+                "ReflectiOS/compile-sources",
+              ],
+            }, {
               "path": "MarkdownParser.swift",
               "target-membership": [
                 "Reflect/compile-sources",

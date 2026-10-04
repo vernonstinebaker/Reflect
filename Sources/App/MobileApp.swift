@@ -295,6 +295,8 @@ struct MobileSettingsView: View {
     @State private var modelFetchNote: String?
     @State private var exportURL: URL?
     @State private var exportNote: String?
+    @State private var showImporter = false
+    @State private var importNote: String?
 
     var body: some View {
         Form {
@@ -354,10 +356,53 @@ struct MobileSettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Button {
+                showImporter = true
+            } label: {
+                Label("Import Backup…", systemImage: "square.and.arrow.down")
+            }
+            if let note = importNote {
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         } header: {
-            Text("Export")
+            Text("Backup")
         } footer: {
-            Text("Zip of every markdown note, ready for Files, AirDrop, or your Mac.")
+            Text("Export zips every note for Files, AirDrop, or your Mac. Import restores a ReflectGraph.zip or JSON backup — existing notes with the same id or title are kept.")
+        }
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [.zip, .json],
+            allowsMultipleSelection: false
+        ) { result in
+            importBackup(result)
+        }
+    }
+
+    /// Restore from a ZIP (graph folder) or JSON (portable document) backup.
+    /// Security-scoped: the picker may hand back a file outside the sandbox.
+    private func importBackup(_ result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            importNote = "Import failed: \(error.localizedDescription)"
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let report: ImportReport
+                if url.pathExtension.lowercased() == "json" {
+                    let data = try Data(contentsOf: url)
+                    report = try ImportService.importJSON(data, into: appState.store)
+                } else {
+                    report = try ImportService.importZip(at: url, into: appState.store)
+                }
+                appState.reindex()
+                importNote = "Imported \(report.imported), kept \(report.skipped) existing."
+            } catch {
+                importNote = "Import failed: \(error.localizedDescription)"
+            }
         }
     }
 
