@@ -1,0 +1,75 @@
+#!/bin/bash
+# One-command release: version stamp → tests → Release builds → deploy to
+# /Applications and the iPhone. Never run from a dirty tree.
+#
+# Usage:
+#   scripts/release.sh [--skip-tests] [--skip-iphone]
+# Env:
+#   REFLECT_IPHONE_UDID  physical device UDID (default: an iPhone)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+SKIP_TESTS=0
+SKIP_IPHONE=0
+for arg in "$@"; do
+  case "$arg" in
+    --skip-tests) SKIP_TESTS=1 ;;
+    --skip-iphone) SKIP_IPHONE=1 ;;
+    *) echo "unknown option: $arg"; exit 2 ;;
+  esac
+done
+
+TEAM="KM3W5N4WXF"
+IPHONE_UDID="${REFLECT_IPHONE_UDID:-00008160-001578D93A800036}"
+BUNDLE_ID="plus.agility.Reflect.Mobile"
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "ERROR: working tree is dirty — commit or stash first." >&2
+  exit 1
+fi
+
+echo "==> Stamping version from git HEAD"
+./scripts/generate-version.sh
+
+if [ "$SKIP_TESTS" -ne 1 ]; then
+  echo "==> Unit tests"
+  swift test 2>&1 | grep -E "Test run with" | tail -1
+fi
+
+echo "==> Building macOS Release"
+MAC_SETTINGS=$(xcodebuild -scheme ReflectApp -configuration Release -destination "platform=macOS" -showBuildSettings 2>/dev/null)
+MAC_PRODUCTS=$(echo "$MAC_SETTINGS" | awk '/ BUILT_PRODUCTS_DIR =/{print $3; exit}')
+xcodebuild -scheme ReflectApp -configuration Release -destination "platform=macOS" \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic build \
+  | grep -E "BUILD" | tail -1
+MAC_PRODUCTS=$(xcodebuild -scheme ReflectApp -configuration Release -destination "platform=macOS" -showBuildSettings 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR =/{print $3; exit}')
+
+echo "==> Deploying macOS to /Applications"
+pkill -x Reflect 2>/dev/null || true
+sleep 1
+rm -rf /Applications/Reflect.app
+ditto "$MAC_PRODUCTS/Reflect.app" /Applications/Reflect.app
+echo "    installed $(stat -f %Sm /Applications/Reflect.app/Contents/MacOS/Reflect)"
+open -gj /Applications/Reflect.app
+
+echo "==> Building iOS Release (device)"
+xcodebuild -scheme ReflectMobile -configuration Release -destination 'generic/platform=iOS' \
+  -allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic build \
+  | grep -E "BUILD" | tail -1
+IOS_PRODUCTS=$(xcodebuild -scheme ReflectMobile -configuration Release -destination 'generic/platform=iOS' -showBuildSettings 2>/dev/null | awk '/ BUILT_PRODUCTS_DIR =/{print $3; exit}')
+
+if [ "$SKIP_IPHONE" -ne 1 ]; then
+  echo "==> Deploying to iPhone ($IPHONE_UDID)"
+  xcrun devicectl device install app --device "$IPHONE_UDID" \
+    "$IOS_PRODUCTS/Release-iphoneos/Reflect.app" | grep -ci error | grep -q '^0$' \
+    && echo "    install clean" || { echo "    INSTALL ERRORS" >&2; exit 1; }
+  if xcrun devicectl device process launch --device "$IPHONE_UDID" "$BUNDLE_ID" >/dev/null 2>&1; then
+    echo "    launched"
+  else
+    echo "    not launched (device locked?) — app is installed; tap to launch"
+  fi
+fi
+
+VERSION=$(grep isoDate Sources/App/GeneratedVersion.swift | sed 's/.*"\(.*\)".*/\1/')
+COMMIT=$(grep commit Sources/App/GeneratedVersion.swift | sed 's/.*"\(.*\)".*/\1/')
+echo "==> Released $VERSION ($COMMIT)"
