@@ -125,3 +125,18 @@ struct ICloudGraphTests {
         #expect(fallback.path.hasSuffix("ReflectGraph"))
     }
 }
+
+@Suite("ICloudGraph primeDownloads")
+struct ICloudGraphPrimeTests {
+    @Test("priming a local folder is a safe no-op")
+    func localNoOp() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("reflect-prime-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: folder.appendingPathComponent("notes"), withIntermediateDirectories: true)
+        try "body".write(to: folder.appendingPathComponent("notes/a.md"), atomically: true, encoding: .utf8)
+        let primed = ICloudGraph.primeDownloads(in: folder)
+        #expect(primed == 0)
+        try? FileManager.default.removeItem(at: folder)
+    }
+}
