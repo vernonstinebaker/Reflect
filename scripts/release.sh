@@ -5,7 +5,7 @@
 # Usage:
 #   scripts/release.sh [--skip-tests] [--skip-iphone]
 # Env:
-#   REFLECT_IPHONE_UDID  physical device UDID (default: an iPhone)
+#   REFLECT_IPHONE_UDID  physical device UDID (default: placeholder — set REFLECT_IPHONE_UDID)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,8 +19,8 @@ for arg in "$@"; do
   esac
 done
 
-TEAM="KM3W5N4WXF"
-IPHONE_UDID="${REFLECT_IPHONE_UDID:-00008160-001578D93A800036}"
+TEAM="TEAMID"
+IPHONE_UDID="${REFLECT_IPHONE_UDID:-REPLACE_WITH_UDID}"
 BUNDLE_ID="plus.agility.Reflect.Mobile"
 
 if [ -n "$(git status --porcelain)" ]; then

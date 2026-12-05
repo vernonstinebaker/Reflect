@@ -424,7 +424,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "DEVELOPMENT_TEAM": "TEAMID",
         "ENABLE_MODULE_VERIFIER": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "MACH_O_TYPE": "staticlib",
@@ -452,7 +452,7 @@
         "CODE_SIGN_ENTITLEMENTS": "Support/Reflect.entitlements",
         "CODE_SIGN_IDENTITY": "Apple Development",
         "CODE_SIGN_STYLE": "Automatic",
-        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "DEVELOPMENT_TEAM": "TEAMID",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Sources/App/Info.plist",
@@ -510,7 +510,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "DEVELOPMENT_TEAM": "TEAMID",
         "ENABLE_MODULE_VERIFIER": "NO",
         "GENERATE_INFOPLIST_FILE": "YES",
         "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
@@ -540,7 +540,7 @@
         "CODE_SIGN_ENTITLEMENTS": "Support/Reflect.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
-        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "DEVELOPMENT_TEAM": "TEAMID",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "Sources/App/Info-Mobile.plist",
@@ -577,7 +577,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "DEVELOPMENT_TEAM": "TEAMID",
         "GENERATE_INFOPLIST_FILE": "YES",
         "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
         "LD_RUNPATH_SEARCH_PATHS": [
@@ -608,7 +608,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "DEVELOPMENT_TEAM": "KM3W5N4WXF",
+        "DEVELOPMENT_TEAM": "TEAMID",
         "GENERATE_INFOPLIST_FILE": "YES",
         "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "plus.agility.Reflect.Mobile.UITests",

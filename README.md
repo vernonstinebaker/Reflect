@@ -1,4 +1,4 @@
-# Reflect (Swift/SwiftUI)
+# Reflect
 
 A faithful Swift/SwiftUI recreation of
 [reflect-open](https://github.com/team-reflect/reflect-open): local-first,
@@ -73,7 +73,8 @@ reflect show "roadmap"
 Development is phase-by-phase and TDD-driven; `PLAN.md` is the single source
 of truth for status. Phases 0–29 are complete.
 
-## License
+## License and support
 
-MIT. The reference project is MIT-licensed; this recreation follows its
-plain-file data model and design tokens.
+The reference project [reflect-open](https://github.com/team-reflect/reflect-open) is MIT-licensed; this recreation follows its plain-file data model and design tokens.
+
+This project is licensed under the MIT License (see LICENSE). The software is provided "as is", without warranty of any kind, including merchantability or fitness for a particular purpose. There is no guarantee of ongoing development, maintenance, or support.

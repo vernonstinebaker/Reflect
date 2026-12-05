@@ -84,13 +84,13 @@ struct ICloudGraphTests {
     @Test("legacy default graph locations are detected")
     func legacyDetection() {
         #expect(ICloudGraph.isLegacyDefault(
-            "/Users/user/Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph"))
+            "/path/to/Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph"))
         #expect(ICloudGraph.isLegacyDefault(
             "/var/mobile/Containers/.../Documents/ReflectGraph"))
         #expect(!ICloudGraph.isLegacyDefault(
-            "/Users/user/Library/Mobile Documents/iCloud~plus~agility~Reflect/ReflectGraph"))
+            "/path/to/Library/Mobile Documents/iCloud~plus~agility~Reflect/ReflectGraph"))
         #expect(!ICloudGraph.isLegacyDefault(
-            "/Users/user/Notes/My Own Graph"))
+            "/path/to/Notes/My Own Graph"))
     }
 
     @Test("current() prefers the container, ignores legacy saved paths, honors custom ones")
@@ -101,7 +101,7 @@ struct ICloudGraphTests {
 
         // A legacy saved path must not pin the app to the old location…
         defaults.set(
-            "/Users/user/Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph",
+            "/path/to/Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph",
             forKey: GraphLocation.defaultsKey)
         let resolved = GraphLocation.current(
             defaults: defaults,
@@ -117,7 +117,7 @@ struct ICloudGraphTests {
 
         // No container available: fall back to the saved path.
         defaults.set(
-            "/Users/user/Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph",
+            "/path/to/Library/Mobile Documents/com~apple~CloudDocs/ReflectGraph",
             forKey: GraphLocation.defaultsKey)
         let fallback = GraphLocation.current(
             defaults: defaults,

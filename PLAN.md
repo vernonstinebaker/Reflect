@@ -9,7 +9,7 @@ Reference: https://github.com/team-reflect/reflect-open (clone kept at `/tmp/ref
 `git clone https://github.com/team-reflect/reflect-open /tmp/reflect-open`). The reference is the
 **V2 open-source app** (Tauri, plain-file Markdown graph) — not the legacy hosted V1 product.
 Methodology: TDD-style, phase-by-phase. This file is the single source of truth for progress.
-Repo: git@orangepi:bot/reflect.git (push after every phase).
+Repo: git@your-git-host:bot/reflect.git (push after every phase).
 
 **Resuming work**: read the Progress Tracker, take the first non-✅ phase, read its "Tests first" and
 "Reference anchors", write the failing tests, implement, verify, commit, push, update this file.
@@ -649,7 +649,7 @@ cannot see: sidebar → note editor, editor → preview, preview link click-thro
 `UITests/ReflectUITests.swift`, UITests scheme; accessibility labels on editor header controls as
 needed. This closes the "shipped without testing the UI" gap from Phases 34/36.
 **Reference anchors**: sibling `FDD/FDDUITests` (same project format, bundle.ui-testing target).
-**Status**: ✅ Headless suite green on a MacBook Air (final run: TEST SUCCEEDED —
+**Status**: ✅ Headless suite green on a desktop Mac (final run: TEST SUCCEEDED —
 testGraphPane passes; the two synthetic-interaction tests gate to foreground sessions).
 Operational findings baked into the suite:
 - "Timed out while enabling automation mode" is a locked-display symptom: wrap the whole
@@ -704,24 +704,24 @@ manually verified; the XCUITest variant is env-gated (see Phase 39).
 references and excludes unrelated notes (fixed past date 2026-05-15 so fresh fixtures can't
 accidentally match "today"); backdated-creation note matches the filter via createdAt (APFS
 allows setting `.creationDate`, verified empirically). 277 tests total; UI suite TEST SUCCEEDED
-headlessly on a MacBook Air.
+headlessly on a desktop Mac.
 **Status**: ✅ (this commit)
 
 ### Phase 41 — Sync validation (git end-to-end + iCloud graph relocation)
 **Goal**: Validate both sync paths against real infrastructure: a Reflect notes repo on
-orangepi:3000 (Gitea) and the graph folder living in iCloud Drive.
+the self-hosted git server and the graph folder living in iCloud Drive.
 **Validation performed** (all verified):
-- Created `vds/Reflect` repo on orangepi:3000 via `tea repos create`.
+- Created the `your-user/Reflect` repo on the self-hosted git server via `tea repos create`.
 - Graph folder git: init -> identity commit -> push (4 notes + index) -> clone to /tmp -> edit ->
   push -> pull back -> content verified (round-trip OK).
-- App git defaults set (gitName/gitEmail/gitRemote = git@orangepi:vds/Reflect.git) so the
+- App git defaults set (gitName/gitEmail/gitRemote = git@your-git-host:your-user/Reflect.git) so the
   Settings' Commit & Push / Pull buttons target the real repo.
 - Graph relocated to iCloud Drive (com~apple~CloudDocs/ReflectGraph); app relaunched reading from
   it; daily note created by the app lands in the iCloud copy (APP-WROTE-TO-ICLOUD verified);
   git history intact in the iCloud copy and pushable (GIT-ON-ICLOUD-OK). Documents copy retained
   as backup.
 **Known caveats**: .git inside an iCloud-synced folder is fine single-device but can conflict if
-two devices run git simultaneously — treat orangepi push/pull as the cross-device mechanism and
+two devices run git simultaneously — treat git push/pull as the cross-device mechanism and
 iCloud as file-level backup/mirror. iOS app uses its own local graph (iCloud graph on iOS is
 future scope). testSidebarRowOpensNote synthetic-tap limitation unchanged (see Phase 39).
 **Status**: ✅ Validated (this commit).
